@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f4e78">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Lumbila CDSS Results</title>
 <style>
 :root{--bg:#f4f6f9;--card:#fff;--tx:#1b2430;--mu:#5b6675;--ac:#1f4e78;--ac2:#e3edf7;--bd:#d5dbe3;--bad:#c0392b;--ok:#1e8449;
@@ -30,7 +34,8 @@ th{background:var(--ac2)}td.l{text-align:left}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--ac2);border-radius:14px;padding:3px 10px;font-size:12px}
 .rc h2{margin:0;text-align:center}.rc .sub{text-align:center;margin:2px 0 10px;font-weight:bold}
 @media print{.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0}}
-.full{width:100%;margin-bottom:8px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}</style></head>
+.full{width:100%;margin-bottom:8px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}select{max-width:100%;text-overflow:ellipsis}
+</style></head>
 <body><div class="wrap" id="app"><div class="card">Loading…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -40,7 +45,7 @@ const B12=[[80,"A","Excellent"],[70,"B+","Very Good"],[60,"B","Good"],[50,"C","A
 const MEANS=[["1","Distinction","Excellent"],["2","Distinction","Excellent"],["3","Credit","Very good"],["4","Credit","Good"],["5","Credit","Good"],["6","Credit","Satisfactory"],["7","Pass","Ordinary pass"],["8","Pass","Weak pass"],["9","Fail","Unsuccessful"]];
 const DEF34=[80,75,70,65,60,55,50,40];
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
-const S={user:null,prof:null,form:1,tab:"entry",sub:null,draft:null,dirty:false,card:0,students:[],subjects:[],assign:[],marks:[],mx:{},cc:{},hc:{},set:{},profiles:[]};
+const S={user:null,prof:null,form:1,tab:"entry",sub:null,draft:null,dirty:false,card:0,students:[],subjects:[],assign:[],marks:[],mx:{},cc:{},hc:{},set:{},profiles:[],periods:[],ex:null,am:[],amx:{},sr:[],cr:[],comp:"CA1",pc:{},pcd:{},pcDirty:{}};
 const TA="width:100%;padding:8px;font:inherit;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)";
 function el(t,a,...k){const e=document.createElement(t);if(a)for(const x in a){const v=a[x];if(x==="class")e.className=v;else if(x.slice(0,2)==="on")e.addEventListener(x.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(x,v===true?"":v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e}
 const app=document.getElementById("app");
@@ -64,23 +69,39 @@ const gradeOf=p=>{p=Math.round(p*10)/10;return bounds().find(b=>p>=b[0])};
 const keyLine=()=>"Grading: "+bounds().map((b,i,a)=>b[1]+" "+b[0]+"–"+(i?a[i-1][0]-1:100)+" "+b[2]).join(" · ")+(upper()?" (1–2 Distinction, 3–6 Credit, 7–8 Pass, 9 Fail)":"");
 const fmt=(p,d=0)=>p===null||p===undefined?"":p.toFixed(d);
 async function all(t,f){let out=[],i=0;for(;;){let q=sb.from(t).select("*").range(i,i+999);if(f)q=f(q);const{data,error}=await q;if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
-async function loadMarks(){S.marks=await all("marks",q=>q.eq("form",S.form));S.mx={};S.marks.forEach(m=>{(S.mx[m.subject]=S.mx[m.subject]||{})[m.student_id]=m})}
+const COMPS=[["CA1","CA 1 (20%)"],["CA2","CA 2 (20%)"],["END_TERM","End of term exam (60%)"]];
+const periods=()=>S.periods.filter(p=>p.form===S.form).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+const curEx=()=>periods().find(p=>p.id===S.ex)||periods()[0]||null;
+async function loadPC(){S.pc={};try{(await all("parent_contacts")).forEach(r=>{S.pc[r.student_id]=r})}catch(e){}}
+async function loadMarks(){
+ S.periods=await all("examination_periods");
+ const ex=curEx();S.ex=ex?ex.id:null;S.am=[];S.sr=[];S.cr=[];S.amx={};
+ if(!ex)return;
+ const f=q=>q.eq("examination_id",ex.id);
+ const r=await Promise.all([all("assessment_marks",f),all("subject_results",f),all("class_results",f)]);
+ S.am=r[0];S.sr=r[1];S.cr=r[2];
+ S.am.forEach(m=>{const k=m.subject+"|"+m.component_code;(S.amx[k]=S.amx[k]||{})[m.student_id]=m})}
 async function loadAll(){
  const[st,su,as,cc,hc,se,pr]=await Promise.all(["students","subjects","assignments","class_comments","head_comments","settings","profiles_view"].map(t=>all(t)));
  S.students=st;S.subjects=su;S.assign=as;S.set={};se.forEach(r=>S.set[r.key]=r.value);S.profiles=pr;
  S.cc={};cc.forEach(r=>S.cc[r.student_id]=r.text);S.hc={};hc.forEach(r=>S.hc[r.student_id]=r.text);
- await loadMarks();loadDraft()}
-function loadDraft(){const ms=mySubjects();if(!ms.includes(S.sub))S.sub=ms[0]||null;const m=S.mx[S.sub]||{};const d={marks:{},max:100};
- Object.keys(m).forEach(k=>{d.marks[k]=Number(m[k].mark);d.max=Number(m[k].out_of)});S.draft=d;S.dirty=false}
+ await loadMarks();await loadPC();loadDraft()}
+function loadDraft(){const ms=mySubjects();if(!ms.includes(S.sub))S.sub=ms[0]||null;const m=S.amx[S.sub+"|"+S.comp]||{};const d={marks:{},max:100};
+ Object.keys(m).forEach(k=>{d.marks[k]=Number(m[k].score)});S.draft=d;S.dirty=false}
 async function reload(){try{await loadAll()}catch(e){fail(e)}render()}
 function calc(){
- const L=students(),sj=subjects();
- const rows=L.map((s,i)=>{let tot=0,cnt=0;
-  const sc=sj.map(n=>{const m=S.mx[n]&&S.mx[n][s.id];if(!m)return null;const p=Number(m.mark)/Number(m.out_of)*100;tot+=p;cnt++;return p});
-  return{id:s.id,no:i+1,name:s.name,sc,avg:cnt?tot/cnt:null}});
- rows.forEach(r=>{if(r.avg===null){r.pos="";r.g=null;r.res="";return}
-  r.pos=1+rows.filter(o=>o.avg!==null&&o.avg>r.avg+1e-9).length;r.g=gradeOf(r.avg);r.res=Math.round(r.avg*10)/10>=passMark()?"PASS":"FAIL"});
+ const L=students(),sj=subjects(),ix={},cx={};
+ S.sr.forEach(x=>{ix[x.student_id+"|"+x.subject]=x});S.cr.forEach(x=>{cx[x.student_id]=x});
+ const rows=L.map((st,i)=>{
+  const sc=sj.map(n=>{const x=ix[st.id+"|"+n];return x&&x.final_mark!=null?Number(x.final_mark):null});
+  const c=cx[st.id],avg=c&&c.average_mark!=null?Number(c.average_mark):null;
+  const r={id:st.id,no:i+1,name:st.name,sc,avg,pos:c&&c.class_position?c.class_position:""};
+  r.g=avg===null?null:gradeOf(avg);r.res=avg===null?"":(Math.round(avg*10)/10>=passMark()?"PASS":"FAIL");return r});
  return rows}
+function examBar(){const ps=periods();if(!ps.length)return null;
+ return el("div",{class:"row noprint"},el("label",null,"Exam: "),el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.ex;return}S.ex=e.target.value;try{await loadMarks()}catch(x){fail(x)}loadDraft();render()}},
+  ps.map(p=>el("option",{value:p.id,selected:p.id===S.ex},p.exam_name+" · "+p.term+" "+p.academic_year+" ("+p.status+")"))))}
+const noEx=()=>el("div",{class:"card"},isHead()?"No exam yet for Form "+S.form+". Open the Exams tab and create one.":"No exam has been opened for Form "+S.form+" yet. Ask the head teacher.");
 const noStu=()=>el("div",{class:"card"},"No students in Form "+S.form+" yet. Open the ",el("b",null,"Students")," tab and add the names (type or paste, one per line).");
 
 /* ---------- login ---------- */
@@ -103,34 +124,33 @@ async function start(u){S.user=u;
 
 /* ---------- entry ---------- */
 function entryView(){
- const L=students(),ms=mySubjects();if(!L.length)return noStu();
+ const L=students(),ms=mySubjects(),ex=curEx();if(!L.length)return noStu();
+ if(!ex)return noEx();
  if(!ms.length)return el("div",{class:"card"},isHead()?"No subjects set for this form. Open Setup to add them.":"No subjects are assigned to you in Form "+S.form+" yet. Ask the head teacher to assign you.");
- const D=S.draft,ro=locked()&&!isHead();
- const status=el("span",{class:"mu"}),count=el("span",{class:"mu"});
+ const D=S.draft,ro=ex.status!=="open";
+ const status=el("span",{class:"mu"},S.msg||""),count=el("span",{class:"mu"});S.msg="";
  const upd=()=>{count.textContent=Object.keys(D.marks).length+" of "+L.length+" entered"};
- const orig=S.mx[S.sub]||{};
  const save=el("button",{class:"btn pri",disabled:!S.dirty||ro,onclick:async()=>{
   for(const k in D.marks){const v=D.marks[k];if(isNaN(v)||v<0||v>D.max){status.textContent="Fix the red marks first (0 to "+D.max+").";return}}
   save.disabled=true;status.textContent="Saving…";
-  try{const rows=[],clear=[];
-   for(const s of L){const v=D.marks[s.id];if(v===undefined){if(orig[s.id])clear.push(s.id)}else rows.push({student_id:s.id,form:S.form,subject:S.sub,mark:v,out_of:D.max,updated_by:S.user.id,updated_at:new Date().toISOString()})}
-   if(rows.length){const{error}=await sb.from("marks").upsert(rows,{onConflict:"student_id,subject"});if(error)throw error}
-   if(clear.length){const{error}=await sb.from("marks").delete().eq("subject",S.sub).in("student_id",clear);if(error)throw error}
-   await loadMarks();S.dirty=false;status.textContent="Saved ✓"}
-  catch(e){status.textContent="Could not save: "+(e.message||"try again");save.disabled=false}}});
+  try{const rows=L.filter(s=>D.marks[s.id]!==undefined).map(s=>({examination_id:ex.id,student_id:s.id,subject:S.sub,component_code:S.comp,score:Math.round(D.marks[s.id]/D.max*10000)/100,is_missing:false,entered_by:S.user.id,updated_by:S.user.id}));
+   if(rows.length){const{error}=await sb.from("assessment_marks").upsert(rows,{onConflict:"examination_id,student_id,subject,component_code"});if(error)throw error}
+   await loadMarks();loadDraft();S.msg="Saved ✓ (stored as percentages)";render()}
+  catch(e){status.textContent="Could not save: "+(e.message||"try again");save.disabled=false}}},"Save marks");
  const sel=el("select",{onchange:e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.sub;return}S.sub=e.target.value;loadDraft();render()}},ms.map(s=>el("option",{value:s,selected:s===S.sub},s)));
+ const cs=el("select",{onchange:e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.comp;return}S.comp=e.target.value;loadDraft();render()}},COMPS.map(c=>el("option",{value:c[0],selected:c[0]===S.comp},c[1])));
  const max=el("input",{type:"number",class:"m",min:1,value:D.max,disabled:ro,onchange:e=>{D.max=parseFloat(e.target.value)||100;S.dirty=true;render()}});
  const rows=L.map((s,i)=>{const v=D.marks[s.id];
   const inp=el("input",{type:"number",inputmode:"decimal",step:"any",min:0,class:"m"+(v!==undefined&&(isNaN(v)||v<0||v>D.max)?" bad":""),value:v===undefined?"":v,disabled:ro,
    oninput:e=>{const t=e.target.value;if(t==="")delete D.marks[s.id];else D.marks[s.id]=parseFloat(t);S.dirty=true;save.disabled=false;e.target.classList.toggle("bad",t!==""&&(isNaN(t)||t<0||t>D.max));upd()}});
   return el("tr",null,el("td",null,i+1),el("td",{class:"l"},s.name),el("td",null,inp))});
  upd();
- return el("div",{class:"card"},locked()?el("p",{class:"f"},isHead()?"Marks are locked for teachers (you can still edit).":"Marks are locked by the head teacher."):null,
-  el("div",{class:"row"},el("label",null,"Subject: "),sel,el("label",null,"Out of: "),max),
-  el("div",{class:"row"},save,status,count),
-  el("div",{class:"scroll"},el("table",null,el("tr",null,el("th",null,"No."),el("th",null,"Student"),el("th",null,"Mark")),rows)))}
+ return el("div",null,examBar(),el("div",{class:"card"},
+  ro?el("p",{class:"f"},"This exam is "+ex.status+". Marks can only be entered while it is open."):null,
+  el("div",{class:"row"},el("label",null,"Subject: "),sel),el("div",{class:"row"},el("label",null,"Part: "),cs,el("label",null,"Out of: "),max),
+  el("div",{class:"row"},save,status,count),el("p",{class:"mu"},"Saved marks can be changed but not deleted."),
+  el("div",{class:"scroll"},el("table",null,el("tr",null,el("th",null,"No."),el("th",null,"Student"),el("th",null,"Mark")),rows))))}
 
-/* ---------- students / comments ---------- */
 function studentsView(){
  const L=students(),ta=el("textarea",{rows:5,style:TA,placeholder:"Type or paste names here, one per line"}),st=el("span",{class:"mu"});
  const add=el("button",{class:"btn pri",onclick:async()=>{
@@ -153,32 +173,113 @@ function commentsView(){
 
 /* ---------- head views ---------- */
 function resultsView(){
- const R=calc(),sj=subjects();if(!R.length)return noStu();
- const chips=sj.map(n=>el("span",{class:"chip"},n+": "+Object.keys(S.mx[n]||{}).filter(k=>R.some(r=>r.id===k)).length+"/"+R.length));
- const lock=el("button",{class:"btn",onclick:async()=>{const{error}=await sb.from("settings").upsert({key:"locked",value:locked()?"false":"true"});if(error)fail(error);else reload()}},locked()?"Unlock teachers":"Lock marks for teachers");
+ const R=calc(),sj=subjects(),ex=curEx();if(!R.length)return noStu();if(!ex)return noEx();
+ const chips=sj.map(n=>el("span",{class:"chip"},n+": "+S.sr.filter(x=>x.subject===n&&x.is_complete).length+"/"+R.length+" complete"));
  const csv=el("button",{class:"btn",onclick:()=>{const q=x=>'"'+String(x).replace(/"/g,'""')+'"';
   const lines=[["No","Name",...sj,"Average","Grade","Position","Result"].map(q).join(",")];
   R.forEach(r=>lines.push([r.no,q(r.name),...r.sc.map(p=>fmt(p,1)),fmt(r.avg,1),r.g?r.g[1]:"",r.pos,r.res].join(",")));
-  const a=el("a",{href:URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})),download:"Form"+S.form+"_results.csv"});document.body.append(a);a.click();a.remove()}},"Download CSV");
+  const a=el("a",{href:URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})),download:"Form"+S.form+"_"+ex.exam_name.replace(/\W+/g,"_")+"_results.csv"});document.body.append(a);a.click();a.remove()}},"Download CSV");
  const hd=el("tr",null,["No.","Student",...sj,"Avg %","Grade","Pos","Result"].map(h=>el("th",null,h)));
  const body=R.map(r=>el("tr",null,el("td",null,r.no),el("td",{class:"l"},r.name),r.sc.map(p=>el("td",{class:p!==null&&Math.round(p)<passMark()?"f":""},fmt(p))),el("td",null,fmt(r.avg,1)),el("td",null,r.g?r.g[1]:""),el("td",null,r.pos),el("td",{class:r.res==="FAIL"?"f":""},r.res)));
- return el("div",null,el("div",{class:"card"},el("p",{class:"mu"},"Marks entered so far (percentages shown):"),el("div",{class:"chips"},chips),el("div",{class:"row",style:"margin-top:10px"},lock,csv)),el("div",{class:"card scroll"},el("table",null,hd,body)))}
+ return el("div",null,examBar(),el("div",{class:"card"},el("p",{class:"mu"},"Final mark = CA1 20% + CA2 20% + exam 60%. A student gets an average and position only when every part of every subject is entered."),el("div",{class:"chips"},chips),el("div",{class:"row",style:"margin-top:10px"},csv)),el("div",{class:"card scroll"},el("table",null,hd,body)))}
 function cardView(){
- const R=calc(),sj=subjects();if(!R.length)return noStu();if(S.card>=R.length)S.card=0;
- const r=R[S.card];
+ const R=calc(),sj=subjects(),ex=curEx();if(!R.length)return noStu();if(!ex)return noEx();if(S.card>=R.length)S.card=0;
+ const r=R[S.card],ix={};S.sr.filter(x=>x.student_id===r.id).forEach(x=>{ix[x.subject]=x});
  const hta=el("textarea",{rows:3,maxlength:400,style:TA},S.hc[r.id]||"");
  const hbox=el("div",{class:"card noprint"},el("b",null,"Head teacher’s comment (type here)"),hta,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"btn pri",onclick:async()=>{const{error}=await sb.from("head_comments").upsert({student_id:r.id,text:hta.value.trim(),updated_by:S.user.id});if(error)fail(error);else{S.hc[r.id]=hta.value.trim();render()}}},"Save comment")));
  const sel=el("select",{onchange:e=>{S.card=+e.target.value;render()}},R.map((x,i)=>el("option",{value:i,selected:i===S.card},(i+1)+". "+x.name)));
- const tr=sj.map((n,i)=>{const p=r.sc[i],g=p===null?null:gradeOf(p),m=S.mx[n]&&S.mx[n][r.id];
-  return el("tr",null,el("td",null,i+1),el("td",{class:"l"},n),el("td",null,p===null?"":fmt(p)+"%"+(m&&Number(m.out_of)!==100?" ("+m.mark+"/"+m.out_of+")":"")),el("td",{class:g&&g[1]===failG()?"f":""},g?g[1]:""),el("td",null,g?g[2]:""))});
- return el("div",null,el("div",{class:"row noprint"},el("button",{class:"btn",onclick:()=>{S.card=Math.max(0,S.card-1);render()}},"‹ Prev"),sel,el("button",{class:"btn",onclick:()=>{S.card=Math.min(R.length-1,S.card+1);render()}},"Next ›"),el("button",{class:"btn pri",onclick:()=>window.print()},"Print")),
-  el("div",{class:"card rc"},el("h2",null,SCHOOL),el("div",{class:"sub"},"STUDENT REPORT CARD — Form "+S.form+", "+termLine()),
+ const f=v=>v==null?"":fmt(Number(v),0);
+ const tr=sj.map(n=>{const x=ix[n]||{},p=x.final_mark==null?null:Number(x.final_mark),g=p===null?null:gradeOf(p);
+  return el("tr",null,el("td",{class:"l"},n),el("td",null,f(x.ca1_score)),el("td",null,f(x.ca2_score)),el("td",null,f(x.exam_score)),el("td",null,p===null?"":fmt(p,1)),el("td",{class:g&&g[1]===failG()?"f":""},g?g[1]:""),el("td",null,g?g[2]:""))});
+ return el("div",null,examBar(),el("div",{class:"row noprint"},el("button",{class:"btn",onclick:()=>{S.card=Math.max(0,S.card-1);render()}},"‹ Prev"),sel,el("button",{class:"btn",onclick:()=>{S.card=Math.min(R.length-1,S.card+1);render()}},"Next ›"),el("button",{class:"btn pri",onclick:()=>window.print()},"Print")),
+  el("div",{class:"card rc"},el("h2",null,SCHOOL),el("div",{class:"sub"},"STUDENT REPORT CARD — Form "+S.form+", "+ex.term+" "+ex.academic_year+" — "+ex.exam_name),
    el("p",null,el("b",null,"Name: "),r.name),
-   el("div",{class:"scroll"},el("table",null,el("tr",null,["No.","Subject","Mark","Grade","Remark"].map(h=>el("th",null,h))),tr)),
-   el("p",null,el("b",null,"Average: "),fmt(r.avg,1)+(r.avg===null?"":"%"),"   ",el("b",null,"Grade: "),r.g?r.g[1]:"","   ",el("b",null,"Position: "),r.pos?r.pos+" of "+R.filter(x=>x.avg!==null).length:"","   ",el("b",null,"Result: "),r.res),
+   el("div",{class:"scroll"},el("table",null,el("tr",null,["Subject","CA1","CA2","Exam","Final %","Grade","Remark"].map(h=>el("th",null,h))),tr)),
+   el("p",{class:"mu"},"Final = CA1 20% + CA2 20% + Exam 60%"),
+   r.avg===null?el("p",null,el("b",null,"Result: "),"Incomplete — some marks are not entered yet"):el("p",null,el("b",null,"Average: "),fmt(r.avg,1)+"%","   ",el("b",null,"Grade: "),r.g?r.g[1]:"","   ",el("b",null,"Position: "),r.pos+" of "+R.filter(x=>x.avg!==null).length,"   ",el("b",null,"Result: "),r.res),
    el("p",null,el("b",null,"Class teacher’s comment: "),S.cc[r.id]||"—"),el("p",null,el("b",null,"Head teacher’s comment: "),S.hc[r.id]||"—"),
-   el("p",{class:"mu"},keyLine()),el("p",null,"Class Teacher: "+(S.set["class_teacher_"+S.form]||"")+"   Signature: ____________________"),
-   el("p",null,"Head Teacher: "+(S.set.head_teacher||"")+"   Signature: ____________________")),hbox)}
+   el("p",{class:"mu"},keyLine()),
+   el("p",null,"Class Teacher: "+(S.set["class_teacher_"+S.form]||"")+"   Signature: ____________________"),
+   el("p",null,"Head Teacher: "+(S.set.head_teacher||"")+"   Signature: ____________________")),hbox,sendCard(r,R.filter(x=>x.avg!==null).length))}
+
+/* ---------- parents ---------- */
+const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);
+ if(d.startsWith("0")&&d.length===10)d="265"+d.slice(1);else if(d.length===9)d="265"+d;
+ return d.length>=11&&d.length<=15?d:""};
+const shortMsg=(r,tot)=>{const ex=curEx();return SCHOOL+": "+r.name+", Form "+S.form+", "+ex.exam_name+" ("+ex.term+" "+ex.academic_year+"). Average "+fmt(r.avg,1)+"% (grade "+r.g[1]+"), position "+r.pos+" of "+tot+". Thank you."};
+const longMsg=(r,tot)=>{const ex=curEx(),sj=subjects();
+ return SCHOOL+"\nReport: "+r.name+", Form "+S.form+"\n"+ex.exam_name+" · "+ex.term+" "+ex.academic_year+"\n\n"+sj.map((n,i)=>n+": "+fmt(r.sc[i],0)+"% ("+gradeOf(r.sc[i])[1]+")").join("\n")+"\n\nAverage: "+fmt(r.avg,1)+"% (grade "+r.g[1]+")\nPosition: "+r.pos+" of "+tot+"\nResult: "+r.res+"\n\nThank you."};
+const sendBtn=(label,href)=>el("a",{class:"btn",style:"margin:2px;text-decoration:none;display:inline-block",href,target:"_blank",rel:"noopener",onclick:e=>{e.currentTarget.style.opacity=".5"}},label);
+function sendLinks(r,tot){
+ const c=S.pc[r.id];
+ if(!c)return el("span",{class:"mu"},"No parent contact saved.");
+ if(!c.consent)return el("span",{class:"mu"},"Parent has not agreed to receive results.");
+ if(r.avg===null)return el("span",{class:"mu"},"Results incomplete.");
+ const num=waNum(c.phone),out=[];
+ if(num){out.push(sendBtn("WhatsApp","https://wa.me/"+num+"?text="+encodeURIComponent(longMsg(r,tot))));out.push(sendBtn("SMS","sms:+"+num+"?body="+encodeURIComponent(shortMsg(r,tot))))}
+ if(c.email&&/^\S+@\S+\.\S+$/.test(c.email))out.push(sendBtn("Email","mailto:"+c.email+"?subject="+encodeURIComponent(SCHOOL+" results: "+r.name)+"&body="+encodeURIComponent(longMsg(r,tot))));
+ return out.length?el("span",null,out):el("span",{class:"mu"},"No valid phone or email.")}
+const sendCard=(r,tot)=>el("div",{class:"card noprint"},el("b",null,"Send to parent"),el("div",{style:"margin-top:8px"},sendLinks(r,tot)));
+const pcGet=id=>S.pcd[id]||(S.pcd[id]=Object.assign({parent_name:"",phone:"",email:"",consent:false},S.pc[id]||{}));
+function parentsView(){
+ const L=students();if(!L.length)return noStu();
+ const st=el("span",{class:"mu"},S.msg||"");S.msg="";
+ const inp=(id,k,ph,w,type)=>el("input",{type:type||"text",value:pcGet(id)[k]||"",placeholder:ph,style:"width:"+w+"px",oninput:e=>{pcGet(id)[k]=e.target.value;S.pcDirty[id]=true}});
+ const chk=id=>el("input",{type:"checkbox",checked:!!pcGet(id).consent,onchange:e=>{pcGet(id).consent=e.target.checked;S.pcDirty[id]=true}});
+ const save=el("button",{class:"btn pri",onclick:async()=>{
+  const ids=L.map(s=>s.id).filter(id=>S.pcDirty[id]);
+  if(!ids.length){st.textContent="Nothing changed.";return}
+  const ins=[],ups=[];
+  for(const id of ids){const d=S.pcd[id],nm=L.find(s=>s.id===id).name;
+   const p={student_id:id,parent_name:(d.parent_name||"").trim(),phone:(d.phone||"").trim(),email:(d.email||"").trim(),consent:!!d.consent,updated_at:new Date().toISOString()};
+   if(p.phone&&!waNum(p.phone)){st.textContent="Check the phone number for "+nm;return}
+   if(p.email&&!/^\S+@\S+\.\S+$/.test(p.email)){st.textContent="Check the email for "+nm;return}
+   if(!p.parent_name&&!p.phone&&!p.email&&!S.pc[id])continue;
+   (S.pc[id]?ups:ins).push(p)}
+  save.disabled=true;st.textContent="Saving…";
+  try{if(ins.length){const{error}=await sb.from("parent_contacts").insert(ins);if(error)throw error}
+   for(const p of ups){const{error}=await sb.from("parent_contacts").update(p).eq("student_id",p.student_id);if(error)throw error}
+   await loadPC();S.pcDirty={};S.pcd={};S.msg="Saved ✓";render()}
+  catch(e){st.textContent="Could not save: "+(e.message||"try again");save.disabled=false}}},"Save contacts");
+ const ta=el("textarea",{rows:5,style:TA,placeholder:"One line per student:\nStudent name, Parent name, Phone, Email"});
+ const agree=el("input",{type:"checkbox"});
+ const imp=el("button",{class:"btn",onclick:()=>{
+  const norm=x=>String(x||"").toLowerCase().replace(/\s+/g," ").trim(),idx={};L.forEach(s=>{idx[norm(s.name)]=s});
+  let ok=0;const miss=[];
+  ta.value.split("\n").map(x=>x.trim()).filter(Boolean).forEach(line=>{const c=line.split(/[,\t;]/).map(x=>x.trim()),s=idx[norm(c[0])];
+   if(!s){miss.push(c[0]||line);return}
+   const d=pcGet(s.id);d.parent_name=c[1]||d.parent_name;d.phone=c[2]||d.phone;d.email=c[3]||d.email;if(agree.checked)d.consent=true;S.pcDirty[s.id]=true;ok++});
+  S.msg=ok+" matched"+(miss.length?". Not found: "+miss.slice(0,8).join("; ")+(miss.length>8?"…":""):"")+". Now tap Save contacts.";render()}},"Fill in from pasted lines");
+ const rows=L.map((s,i)=>el("tr",null,el("td",null,i+1),el("td",{class:"l"},s.name),el("td",null,inp(s.id,"parent_name","Parent name",150)),el("td",null,inp(s.id,"phone","0999…",120,"tel")),el("td",null,inp(s.id,"email","Email",170,"email")),el("td",null,chk(s.id))));
+ return el("div",null,
+  el("div",{class:"card"},el("b",null,"Parent contacts, Form "+S.form),el("p",{class:"mu"},"Only the head teacher and administrator can see this page. Tick the box only when the parent has agreed to receive results."),el("div",{class:"row"},save,st)),
+  el("div",{class:"card"},el("b",null,"Paste a list"),ta,el("div",{class:"row",style:"margin-top:8px"},el("label",null,agree," Parents agreed"),imp)),
+  el("div",{class:"card scroll"},el("table",null,el("tr",null,["No.","Student","Parent / guardian","Phone","Email","Agreed"].map(h=>el("th",null,h))),rows)))}
+function sendView(){
+ const R=calc(),ex=curEx();if(!R.length)return noStu();if(!ex)return noEx();
+ const tot=R.filter(x=>x.avg!==null).length;
+ const ready=R.filter(r=>{const c=S.pc[r.id];return c&&c.consent&&r.avg!==null&&(waNum(c.phone)||(c.email&&/^\S+@\S+\.\S+$/.test(c.email)))}).length;
+ const rows=R.map(r=>el("tr",null,el("td",null,r.no),el("td",{class:"l"},r.name),el("td",null,r.avg===null?"incomplete":fmt(r.avg,1)+"% · "+(r.g?r.g[1]:"")),el("td",{class:"l",style:"white-space:normal"},sendLinks(r,tot))));
+ return el("div",null,examBar(),el("div",{class:"card"},el("p",null,ready+" of "+R.length+" parents are ready (agreed, contact saved, results complete)."),el("p",{class:"mu"},"Each button opens your own WhatsApp, SMS or email app with the message already written. You tap Send there. Messages come from your phone, so use a number you are happy to share with parents.")),
+  el("div",{class:"card scroll"},el("table",null,el("tr",null,["No.","Student","Result","Send"].map(h=>el("th",null,h))),rows)))}
+function examsView(){
+ const ps=periods(),st=el("span",{class:"mu"});
+ const yr=el("input",{type:"text",value:S.set.year||"2026",style:"width:90px"}),tm=el("input",{type:"text",value:S.set.term||"Term 1",style:"width:110px"}),nm=el("input",{type:"text",placeholder:"Exam name, e.g. End of term",style:"width:220px"});
+ const add=el("button",{class:"btn pri",onclick:async()=>{if(!nm.value.trim()){st.textContent="Type an exam name.";return}
+  const{error}=await sb.from("examination_periods").insert({academic_year:yr.value.trim(),term:tm.value.trim(),form:S.form,exam_name:nm.value.trim(),status:"draft",created_by:S.user.id});
+  if(error)st.textContent="Could not create: "+error.message;else{S.ex=null;await reload()}}},"Create exam for Form "+S.form);
+ const NEXT={draft:[["open","Open for marks"]],open:[["submitted","Submit"]],submitted:[["approved","Approve"],["open","Reopen"]],approved:[["locked","Lock"],["open","Reopen"]],locked:[]};
+ const rows=ps.map(p=>el("tr",null,el("td",{class:"l"},p.exam_name),el("td",null,p.term+" "+p.academic_year),el("td",null,p.status),
+  el("td",null,(NEXT[p.status]||[]).map(n=>el("button",{class:"btn",style:"margin:2px",onclick:async()=>{
+   if(!confirm(n[1]+" — "+p.exam_name+"?"))return;
+   const u=await sb.from("examination_periods").update({status:n[0],updated_at:new Date().toISOString()}).eq("id",p.id);
+   if(u.error){fail(u.error);return}
+   const lg=await sb.from("examination_approvals").insert({examination_id:p.id,action:n[0],approved_by:S.user.id,notes:""});
+   if(lg.error)alert("Status changed, but the approval log could not be saved: "+lg.error.message);
+   await reload()}},n[1])))));
+ return el("div",null,el("div",{class:"card"},el("b",null,"New exam"),el("div",{class:"row",style:"margin-top:8px"},yr,tm,nm),el("div",{class:"row"},add,st)),
+  el("div",{class:"card scroll"},el("b",null,"Exams for Form "+S.form),ps.length?el("table",null,el("tr",null,["Exam","Term","Status","Action"].map(h=>el("th",null,h))),rows):el("p",{class:"mu"},"None yet.")))}
+
 function teachersView(){
  const staff=S.profiles.filter(p=>p.role!=="pending"),sj=subjects();
  const pr=S.profiles.map(p=>el("tr",null,el("td",{class:"l"},p.full_name||"(no name)"),el("td",{class:"l"},p.email||""),
@@ -209,9 +310,9 @@ function setupView(){
   el("div",{class:"card"},el("b",null,"Report card details"),el("div",{class:"row",style:"margin-top:8px"},tm,yr),el("div",{class:"row"},ct,ht),el("div",{class:"row"},b2,s2)))}
 
 function render(){
- const tabs=[["entry","Enter marks"],["comments","Comments"],["students","Students"]].concat(isHead()?[["results","Class results"],["cards","Report cards"],["teachers","Teachers"],["setup","Setup"]]:[]);
+ const tabs=[["entry","Enter marks"],["comments","Comments"],["students","Students"]].concat(isHead()?[["results","Class results"],["cards","Report cards"],["exams","Exams"],["parents","Parents"],["send","Send results"],["teachers","Teachers"],["setup","Setup"]]:[]);
  const fs=el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.form;return}S.form=+e.target.value;S.card=0;S.sub=null;try{await loadMarks()}catch(x){fail(x)}loadDraft();render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===S.form},"Form "+n)));
- const V={entry:entryView,comments:commentsView,students:studentsView,results:resultsView,cards:cardView,teachers:teachersView,setup:setupView};
+ const V={entry:entryView,comments:commentsView,students:studentsView,results:resultsView,cards:cardView,exams:examsView,parents:parentsView,send:sendView,teachers:teachersView,setup:setupView};
  const tab=tabs.some(t=>t[0]===S.tab)?S.tab:"entry";
  app.replaceChildren(
   el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL+" — Results"),el("p",null,termLine()+" · "+(S.prof.full_name||S.user.email)+" · "+({admin:"Administrator",head:"Head teacher"}[S.prof.role]||"Teacher"))),
@@ -219,5 +320,6 @@ function render(){
   el("div",{class:"row noprint",style:"margin-top:12px"},el("label",null,"Class: "),fs,el("button",{class:"btn",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;reload()}},"Refresh")),
   el("div",{class:"tabs noprint"},tabs.map(t=>el("button",{class:tab===t[0]?"on":"",onclick:()=>{S.tab=t[0];render()}},t[1]))),
   V[tab]())}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
 sb.auth.getSession().then(({data})=>data.session?start(data.session.user):loginView());
 </script></body></html>
