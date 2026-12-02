@@ -2,48 +2,72 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f4e78">
+<meta name="theme-color" content="#13294f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Lumbila Digital Solutions — School Results</title>
 <style>
-:root{--bg:#f4f6f9;--card:#fff;--tx:#1b2430;--mu:#5b6675;--ac:#1f4e78;--ac2:#e3edf7;--bd:#d5dbe3;--bad:#c0392b;--ok:#1e8449;
+:root{--bg:#f3f5f8;--card:#fff;--tx:#1a2233;--mu:#667085;--ac:#17305c;--acx:#fff;--ac2:#e8edf5;--bd:#dde3ec;--bad:#b42318;--ok:#157347;--gold:#b58a3c;--hd:#13294f;--hdt:#fff;--zebra:rgba(23,48,92,.035);
+--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181d;--card:#1d232b;--tx:#e8edf3;--mu:#9aa6b5;--ac:#7fb2e5;--ac2:#243445;--bd:#333c47;--bad:#ff7b6b;--ok:#58d68d}}
-:root[data-theme="dark"]{--bg:#14181d;--card:#1d232b;--tx:#e8edf3;--mu:#9aa6b5;--ac:#7fb2e5;--ac2:#243445;--bd:#333c47;--bad:#ff7b6b;--ok:#58d68d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141c;--card:#171e29;--tx:#e7ebf2;--mu:#97a3b6;--ac:#9db8e6;--acx:#0d1722;--ac2:#1f2a3a;--bd:#2a3546;--bad:#ff8a7a;--ok:#5fd39a;--gold:#d6ad5e;--hd:#0b1220;--hdt:#f1f4f9;--zebra:rgba(255,255,255,.03)}}
+:root[data-theme="dark"]{--bg:#0f141c;--card:#171e29;--tx:#e7ebf2;--mu:#97a3b6;--ac:#9db8e6;--acx:#0d1722;--ac2:#1f2a3a;--bd:#2a3546;--bad:#ff8a7a;--ok:#5fd39a;--gold:#d6ad5e;--hd:#0b1220;--hdt:#f1f4f9;--zebra:rgba(255,255,255,.03)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 Arial,Helvetica,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 .wrap{max-width:980px;margin:0 auto;padding:12px}
-header{background:var(--ac);color:#fff;padding:14px;border-radius:10px}
-header h1{margin:0;font-size:19px}header p{margin:2px 0 0;font-size:13px;opacity:.9}
-.tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
-.tabs button,.btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;border-radius:8px;font:inherit;cursor:pointer}
-.tabs button.on,.btn.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) header,:root:not([data-theme="light"]) .tabs button.on,:root:not([data-theme="light"]) .btn.pri{color:#0d1722}}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{background:var(--hd);color:var(--hdt);padding:16px;border-radius:14px;border-bottom:3px solid var(--gold)}
+header h1{margin:0;font:600 21px/1.2 var(--serif);letter-spacing:.2px}
+header p{margin:5px 0 0;font-size:13px;opacity:.78}
+header .btn{background:transparent;color:var(--hdt);border-color:rgba(255,255,255,.35);padding:6px 11px;min-height:34px;font-size:13px}
+.tabs{display:flex;gap:2px;margin:14px 0;overflow-x:auto;border-bottom:1px solid var(--bd);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mu);padding:10px 14px;font:600 14px var(--sans);white-space:nowrap;cursor:pointer}
+.tabs button.on{color:var(--ac);border-bottom-color:var(--gold)}
+.btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 15px;min-height:40px;border-radius:9px;font:500 14px var(--sans);cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
 .btn:disabled{opacity:.5;cursor:default}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card>b:first-child{font:600 17px var(--serif)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-select,input{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
-input.m{width:88px;text-align:center}input.bad{border-color:var(--bad);color:var(--bad)}
+label{font-size:13px;font-weight:600;color:var(--mu)}
+select,input,textarea{font:inherit;padding:9px 10px;min-height:40px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx)}
+select{max-width:100%;text-overflow:ellipsis}
+input.m{width:88px;text-align:center;font-size:16px;font-weight:600}input.bad{border-color:var(--bad);color:var(--bad)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
-th,td{border:1px solid var(--bd);padding:6px 8px;text-align:center;white-space:nowrap;font-size:14px}
-th{background:var(--ac2)}td.l{text-align:left}
-.f{color:var(--bad);font-weight:bold}.mu{color:var(--mu);font-size:13px}.ok{color:var(--ok)}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--ac2);border-radius:14px;padding:3px 10px;font-size:12px}
-.rc h2{margin:0;text-align:center}.rc .sub{text-align:center;margin:2px 0 10px;font-weight:bold}
-@media print{.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0}}
-.full{width:100%;margin-bottom:8px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}select{max-width:100%;text-overflow:ellipsis}
-.lg{max-width:420px;margin:24px auto;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;text-align:center}
-.lg svg{width:52px;height:52px;color:var(--ac)}
-.lg .sch{font-weight:bold;font-size:15px;letter-spacing:.3px;margin:6px 0 14px}
-.lg h2{margin:6px 0 2px;font-size:26px}
-.lg .fl{display:block;text-align:left;font-weight:bold;margin:14px 0 6px}
-.lg input{width:100%;padding:13px;font-size:16px}
-.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--ac);font:inherit;font-size:14px;padding:8px;cursor:pointer}
-.lg .lk{background:none;border:0;color:var(--ac);font:inherit;cursor:pointer;padding:8px}
-.lg .go{width:100%;padding:15px;font-size:17px;font-weight:bold;margin-top:12px;border-radius:10px}
+th,td{border:0;border-bottom:1px solid var(--bd);padding:8px 10px;text-align:center;white-space:nowrap;font-size:14px}
+th{background:var(--ac2);color:var(--ac);font-weight:600;font-size:13px;letter-spacing:.02em;border-bottom:2px solid var(--gold)}
+td.l{text-align:left}
+tr:nth-child(even) td{background:var(--zebra)}
+.f{color:var(--bad);font-weight:700}.mu{color:var(--mu);font-size:13px}.ok{color:var(--ok)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--ac2);color:var(--ac);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600}
+.rc{padding:24px 18px;border:1px solid var(--bd);box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--gold)}
+.rc h2{margin:0;text-align:center;font:700 24px/1.2 var(--serif);letter-spacing:.3px}
+.rc .sub{text-align:center;margin:6px 0 16px;font:600 14px var(--sans);color:var(--mu)}
+.rc .sub::after{content:"";display:block;width:56px;height:2px;background:var(--gold);margin:10px auto 0}
+.rc p{margin:8px 0}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;box-shadow:none}.rc{border:3px double #000;box-shadow:none}tr:nth-child(even) td{background:none}th{background:#eee;color:#000}}
+.full{width:100%;margin-bottom:8px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lg{max-width:420px;margin:24px auto;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.lg svg{width:68px;height:68px;padding:15px;border-radius:50%;background:var(--hd);color:var(--gold)}
+.lg .sch{font:700 14px var(--serif);letter-spacing:.09em;margin:12px 0 16px;color:var(--ac)}
+.lg h2{margin:6px 0 2px;font:700 29px/1.15 var(--serif)}
+.lg .fl{display:block;text-align:left;font-weight:600;font-size:13px;color:var(--mu);margin:16px 0 6px}
+.lg input{width:100%;padding:13px;min-height:48px;font-size:16px;border-radius:10px}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--ac);font:600 14px var(--sans);padding:8px;cursor:pointer}
+.lg .lk{background:none;border:0;color:var(--ac);font:600 14px var(--sans);cursor:pointer;padding:8px}
+.lg .go{width:100%;padding:15px;font-size:16px;font-weight:700;margin-top:14px;border-radius:10px;min-height:50px}
+header.hub{text-align:center}header.hub h1{font-size:23px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.sc{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:20px 12px;text-align:center;font:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.sc:active{transform:scale(.98)}.sc.add{border:1.5px dashed var(--gold)}
+.sc .ic svg{width:38px;height:38px;color:var(--ac)}
+.sc h3{margin:8px 0 4px;font:700 17px/1.2 var(--serif)}.sc p{margin:0 0 4px}
 </style></head>
 <body><div class="wrap" id="app"><div class="card">Loading…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -146,6 +170,7 @@ async function start(u){S.user=u;
  let want=data.school_id;if(data.role==="admin"){try{const v=localStorage.getItem("lumbila_sid");if(v&&S.schools.some(x=>x.id===v))want=v}catch(e){}}
  setSchool(want);
  if(data.role==="pending"){pendingView();return}
+ if(data.role==="admin"){S.home=true;render();return}
  app.replaceChildren(el("div",{class:"card"},"Loading…"));await reload()}
 
 /* ---------- entry ---------- */
@@ -335,7 +360,29 @@ function setupView(){
  return el("div",null,scaleCard,el("div",{class:"card"},el("b",null,"Subjects for Form "+S.form+" (one per line, up to 12)"),sj,el("p",{class:"mu"},"Renaming a subject starts a new empty mark sheet for it."),el("div",{class:"row"},b1,s1)),
   el("div",{class:"card"},el("b",null,"Report card details"),el("div",{class:"row",style:"margin-top:8px"},tm,yr),el("div",{class:"row"},ct,ht),el("div",{class:"row"},b2,s2)))}
 
+const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/><circle cx="12" cy="10" r="1.6"/><path d="M3 21h18"/></svg>',PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
+const iconEl=h=>{const d=el("div",{class:"ic"});d.innerHTML=h;return d};
+function homeView(){
+ const cnt={};
+ const open=async id=>{setSchool(id);S.home=false;S.ex=null;S.card=0;S.sub=null;S.pcd={};S.pcDirty={};S.tab="entry";app.replaceChildren(el("div",{class:"card"},"Loading…"));await reload()};
+ const cards=S.schools.map(sc=>{const c=el("span",{class:"mu"});cnt[sc.id]=c;
+  return el("button",{class:"sc",onclick:()=>open(sc.id)},iconEl(ICON),el("h3",null,sc.short_name||sc.name),el("p",{class:"mu"},"Its own students, teachers and results"),c)});
+ const add=el("button",{class:"sc add",onclick:()=>{S.addSchool=!S.addSchool;render()}},iconEl(PLUS),el("h3",null,"Add a school"),el("p",{class:"mu"},"Create it here, then give its head the school code"));
+ const st=el("span",{class:"mu"}),nm=el("input",{type:"text",placeholder:"School name",maxlength:80,style:"width:100%"}),sn=el("input",{type:"text",placeholder:"Short name, e.g. LUMBILA CDSS",maxlength:30,style:"width:230px"}),cd=el("input",{type:"text",placeholder:"Code, e.g. SCHOOLB",maxlength:12,style:"width:130px"});
+ const save=el("button",{class:"btn pri",onclick:async()=>{const n=nm.value.trim(),c=cd.value.trim().toUpperCase().replace(/\s+/g,"");
+  if(!n||!c){st.textContent="Type the school name and a code.";return}
+  save.disabled=true;st.textContent="Saving…";
+  const{error}=await sb.from("schools").insert({name:n,short_name:sn.value.trim()||n.toUpperCase(),code:c});
+  if(error){st.textContent="Could not add: "+error.message;save.disabled=false;return}
+  const r=await sb.from("schools").select("*").order("created_at");S.schools=r.data||S.schools;S.addSchool=false;render()}},"Add school");
+ const form=S.addSchool?el("div",{class:"card"},el("b",null,"Add a new school"),el("div",{class:"row",style:"margin-top:8px"},nm),el("div",{class:"row"},sn,cd),el("div",{class:"row"},save,el("button",{class:"btn",onclick:()=>{S.addSchool=false;render()}},"Cancel"),st)):null;
+ app.replaceChildren(el("header",{class:"hub"},el("h1",null,PLATFORM),el("p",null,"Central platform administrator"),
+  el("div",{class:"row",style:"justify-content:center;margin:12px 0 0"},el("button",{class:"btn",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))),
+  el("p",{class:"mu",style:"text-align:center;margin:16px 0 10px"},"Choose a school to open"),
+  el("div",{class:"sg"},cards,add),form);
+ S.schools.forEach(async sc=>{try{const r=await sb.from("students").select("id",{count:"exact",head:true}).eq("school_id",sc.id);if(!r.error&&cnt[sc.id])cnt[sc.id].textContent=r.count+" students"}catch(e){}})}
 function render(){
+ if(S.home&&isAdmin()){homeView();return}
  const tabs=[["entry","Enter marks"],["comments","Comments"],["students","Students"]].concat(isHead()?[["results","Class results"],["cards","Report cards"],["exams","Exams"],["parents","Parents"],["send","Send results"],["teachers","Teachers"],["setup","Setup"]]:[]);
  const fs=el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.form;return}S.form=+e.target.value;S.card=0;S.sub=null;try{await loadMarks()}catch(x){fail(x)}loadDraft();render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===S.form},"Form "+n)));
  const V={entry:entryView,comments:commentsView,students:studentsView,results:resultsView,cards:cardView,exams:examsView,parents:parentsView,send:sendView,teachers:teachersView,setup:setupView};
@@ -344,7 +391,7 @@ function render(){
  const multi=isAdmin()&&S.schools.length>1;
  app.replaceChildren(
   el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL+" — Results"),el("p",null,termLine()+" · "+(S.prof.full_name||S.user.email)+" · "+({admin:"Administrator",head:"Head teacher"}[S.prof.role]||"Teacher"))),
-   el("div",null,el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
+   el("div",null,isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.home=true;render()}},"All schools"):null,el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
   el("div",{class:"row noprint",style:"margin-top:12px"},multi?el("label",null,"School: "):null,multi?ss:null,el("label",null,"Class: "),fs,el("button",{class:"btn",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;reload()}},"Refresh")),
   el("div",{class:"tabs noprint"},tabs.map(t=>el("button",{class:tab===t[0]?"on":"",onclick:()=>{S.tab=t[0];render()}},t[1]))),
   V[tab]())}
