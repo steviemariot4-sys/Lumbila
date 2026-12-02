@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#1f4e78">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Lumbila CDSS Results</title>
+<title>Lumbila Digital Solutions — School Results</title>
 <style>
 :root{--bg:#f4f6f9;--card:#fff;--tx:#1b2430;--mu:#5b6675;--ac:#1f4e78;--ac2:#e3edf7;--bd:#d5dbe3;--bad:#c0392b;--ok:#1e8449;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -49,13 +49,13 @@ th{background:var(--ac2)}td.l{text-align:left}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const SUPA_URL="https://bzypaxnwzuytzvacujui.supabase.co",SUPA_KEY="sb_publishable_Tx3DE9ASXGub9N7rMJwBEQ_whTDTkUo";
-const SCHOOL="LUMBILA CDSS";
+let SCHOOL="LUMBILA CDSS";const PLATFORM="LUMBILA DIGITAL SOLUTIONS";
 const B12=[[80,"A","Excellent"],[70,"B+","Very Good"],[60,"B","Good"],[50,"C","Average"],[39,"D","Pass"],[0,"F","Fail"]];
 const MEANS=[["1","Distinction","Excellent"],["2","Distinction","Excellent"],["3","Credit","Very good"],["4","Credit","Good"],["5","Credit","Good"],["6","Credit","Satisfactory"],["7","Pass","Ordinary pass"],["8","Pass","Weak pass"],["9","Fail","Unsuccessful"]];
 const DEF34=[80,75,70,65,60,55,50,40];
 const H0=location.hash+" "+location.search;
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
-const S={user:null,prof:null,form:1,tab:"entry",sub:null,draft:null,dirty:false,card:0,students:[],subjects:[],assign:[],marks:[],mx:{},cc:{},hc:{},set:{},profiles:[],periods:[],ex:null,am:[],amx:{},sr:[],cr:[],comp:"CA1",pc:{},pcd:{},pcDirty:{}};
+const S={user:null,prof:null,schools:[],sid:null,form:1,tab:"entry",sub:null,draft:null,dirty:false,card:0,students:[],subjects:[],assign:[],marks:[],mx:{},cc:{},hc:{},set:{},profiles:[],periods:[],ex:null,am:[],amx:{},sr:[],cr:[],comp:"CA1",pc:{},pcd:{},pcDirty:{}};
 const TA="width:100%;padding:8px;font:inherit;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)";
 function el(t,a,...k){const e=document.createElement(t);if(a)for(const x in a){const v=a[x];if(x==="class")e.className=v;else if(x.slice(0,2)==="on")e.addEventListener(x.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(x,v===true?"":v)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e}
 const app=document.getElementById("app");
@@ -78,7 +78,7 @@ const failG=()=>upper()?"9":"F";
 const gradeOf=p=>{p=Math.round(p*10)/10;return bounds().find(b=>p>=b[0])};
 const keyLine=()=>"Grading: "+bounds().map((b,i,a)=>b[1]+" "+b[0]+"–"+(i?a[i-1][0]-1:100)+" "+b[2]).join(" · ")+(upper()?" (1–2 Distinction, 3–6 Credit, 7–8 Pass, 9 Fail)":"");
 const fmt=(p,d=0)=>p===null||p===undefined?"":p.toFixed(d);
-async function all(t,f){let out=[],i=0;for(;;){let q=sb.from(t).select("*").range(i,i+999);if(f)q=f(q);const{data,error}=await q;if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
+async function all(t,f){let out=[],i=0;for(;;){let q=sb.from(t).select("*").range(i,i+999);if(S.sid)q=q.eq("school_id",S.sid);if(f)q=f(q);const{data,error}=await q;if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
 const COMPS=[["CA1","CA 1 (20%)"],["CA2","CA 2 (20%)"],["END_TERM","End of term exam (60%)"]];
 const periods=()=>S.periods.filter(p=>p.form===S.form).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
 const curEx=()=>periods().find(p=>p.id===S.ex)||periods()[0]||null;
@@ -125,7 +125,7 @@ function loginView(msg,mode){
  const forgot=el("div",{style:"text-align:right"},el("button",{type:"button",class:"lk",onclick:async()=>{if(!em.value.trim()){out.textContent="Type your email first.";return}out.textContent="Please wait…";const{error}=await sb.auth.resetPasswordForEmail(em.value.trim(),{redirectTo:location.origin+location.pathname});out.textContent=error?error.message:"If this email has an account, a reset link has been sent. Check your inbox and spam folder."}},"Forgot Password?"));
  const cap=el("div");cap.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5v4.5c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.5"/><path d="M22 9v6"/></svg>';
  app.replaceChildren(el("div",{class:"lg"},cap,
-  el("div",{class:"sch"},"LUMBILA COMMUNITY DAY SECONDARY SCHOOL"),
+  el("div",{class:"sch"},PLATFORM),
   el("h2",null,up?"Create Account":"Welcome Back"),el("p",{class:"mu"},up?"New teacher? Register here":"Sign in to your school account"),
   up?el("label",{class:"fl"},"Full Name"):null,up?nm:null,
   el("label",{class:"fl"},"Email Address"),em,
@@ -136,10 +136,16 @@ function loginView(msg,mode){
 function pendingView(){app.replaceChildren(el("header",null,el("h1",null,SCHOOL+" — Results")),
  el("div",{class:"card",style:"margin-top:12px"},el("p",null,"Your account ("+S.user.email+") is waiting for approval by the head teacher."),el("p",{class:"mu"},"Ask them to approve you, then tap Check again."),
   el("div",{class:"row"},el("button",{class:"btn pri",onclick:()=>start(S.user)},"Check again"),el("button",{class:"btn",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))))}
+function setSchool(id){const s=S.schools.find(x=>x.id===id)||S.schools[0];if(!s){S.sid=S.prof.school_id;return}
+ S.sid=s.id;SCHOOL=s.short_name||String(s.name).toUpperCase();try{if(S.prof.role==="admin")localStorage.setItem("lumbila_sid",s.id)}catch(e){}}
 async function start(u){S.user=u;
  const{data,error}=await sb.from("profiles").select("*").eq("id",u.id).maybeSingle();
  if(error||!data){loginView("Could not load your profile. Try again.");return}
- S.prof=data;if(data.role==="pending"){pendingView();return}
+ S.prof=data;
+ const sc=await sb.from("schools").select("*").order("created_at");S.schools=sc.data||[];
+ let want=data.school_id;if(data.role==="admin"){try{const v=localStorage.getItem("lumbila_sid");if(v&&S.schools.some(x=>x.id===v))want=v}catch(e){}}
+ setSchool(want);
+ if(data.role==="pending"){pendingView();return}
  app.replaceChildren(el("div",{class:"card"},"Loading…"));await reload()}
 
 /* ---------- entry ---------- */
@@ -153,7 +159,7 @@ function entryView(){
  const save=el("button",{class:"btn pri",disabled:!S.dirty||ro,onclick:async()=>{
   for(const k in D.marks){const v=D.marks[k];if(isNaN(v)||v<0||v>D.max){status.textContent="Fix the red marks first (0 to "+D.max+").";return}}
   save.disabled=true;status.textContent="Saving…";
-  try{const rows=L.filter(s=>D.marks[s.id]!==undefined).map(s=>({examination_id:ex.id,student_id:s.id,subject:S.sub,component_code:S.comp,score:Math.round(D.marks[s.id]/D.max*10000)/100,is_missing:false,entered_by:S.user.id,updated_by:S.user.id}));
+  try{const rows=L.filter(s=>D.marks[s.id]!==undefined).map(s=>({school_id:S.sid,examination_id:ex.id,student_id:s.id,subject:S.sub,component_code:S.comp,score:Math.round(D.marks[s.id]/D.max*10000)/100,is_missing:false,entered_by:S.user.id,updated_by:S.user.id}));
    if(rows.length){const{error}=await sb.from("assessment_marks").upsert(rows,{onConflict:"examination_id,student_id,subject,component_code"});if(error)throw error}
    await loadMarks();loadDraft();S.msg="Saved ✓ (stored as percentages)";render()}
   catch(e){status.textContent="Could not save: "+(e.message||"try again");save.disabled=false}}},"Save marks");
@@ -177,7 +183,7 @@ function studentsView(){
   const names=ta.value.split("\n").map(x=>x.replace(/^\s*\d+[.)]?\s*/,"").trim()).filter(Boolean);
   if(!names.length){st.textContent="Type at least one name.";return}
   add.disabled=true;st.textContent="Adding…";const t=Date.now();
-  try{const{error}=await sb.from("students").insert(names.map((n,k)=>({form:S.form,name:n.slice(0,60),ord:t+k})));if(error)throw error;await reload()}
+  try{const{error}=await sb.from("students").insert(names.map((n,k)=>({school_id:S.sid,form:S.form,name:n.slice(0,60),ord:t+k})));if(error)throw error;await reload()}
   catch(e){st.textContent="Could not add: "+e.message;add.disabled=false}}},"Add names");
  const rows=L.map((s,i)=>el("tr",null,el("td",null,i+1),el("td",{class:"l"},s.name),isAdmin()?el("td",null,el("button",{class:"btn",onclick:async()=>{if(confirm("Remove "+s.name+"? Their marks will be deleted too.")){const{error}=await sb.from("students").delete().eq("id",s.id);if(error)fail(error);else reload()}}},"Remove")):null));
  return el("div",null,el("div",{class:"card"},el("b",null,"Add students to Form "+S.form),ta,el("div",{class:"row",style:"margin-top:8px"},add,st)),
@@ -188,7 +194,7 @@ function commentsView(){
  const ta=el("textarea",{rows:4,maxlength:400,style:TA,placeholder:"Class teacher’s comment for this student"},S.cc[s.id]||"");
  const go=d=>{S.card=Math.min(L.length-1,Math.max(0,i+d));render()};
  const sel=el("select",{onchange:e=>{S.card=+e.target.value;render()}},L.map((n,k)=>el("option",{value:k,selected:k===i},(k+1)+". "+n.name)));
- const sv=el("button",{class:"btn pri",onclick:async()=>{const{error}=await sb.from("class_comments").upsert({student_id:s.id,text:ta.value.trim(),updated_by:S.user.id});if(error)st.textContent="Could not save: "+error.message;else{S.cc[s.id]=ta.value.trim();st.textContent="Saved ✓"}}},"Save comment");
+ const sv=el("button",{class:"btn pri",onclick:async()=>{const{error}=await sb.from("class_comments").upsert({school_id:S.sid,student_id:s.id,text:ta.value.trim(),updated_by:S.user.id});if(error)st.textContent="Could not save: "+error.message;else{S.cc[s.id]=ta.value.trim();st.textContent="Saved ✓"}}},"Save comment");
  return el("div",{class:"card"},el("div",{class:"row"},el("button",{class:"btn",onclick:()=>go(-1)},"‹ Prev"),sel,el("button",{class:"btn",onclick:()=>go(1)},"Next ›")),ta,el("div",{class:"row",style:"margin-top:8px"},sv,st))}
 
 /* ---------- head views ---------- */
@@ -206,7 +212,7 @@ function cardView(){
  const R=calc(),sj=subjects(),ex=curEx();if(!R.length)return noStu();if(!ex)return noEx();if(S.card>=R.length)S.card=0;
  const r=R[S.card],ix={};S.sr.filter(x=>x.student_id===r.id).forEach(x=>{ix[x.subject]=x});
  const hta=el("textarea",{rows:3,maxlength:400,style:TA},S.hc[r.id]||"");
- const hbox=el("div",{class:"card noprint"},el("b",null,"Head teacher’s comment (type here)"),hta,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"btn pri",onclick:async()=>{const{error}=await sb.from("head_comments").upsert({student_id:r.id,text:hta.value.trim(),updated_by:S.user.id});if(error)fail(error);else{S.hc[r.id]=hta.value.trim();render()}}},"Save comment")));
+ const hbox=el("div",{class:"card noprint"},el("b",null,"Head teacher’s comment (type here)"),hta,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"btn pri",onclick:async()=>{const{error}=await sb.from("head_comments").upsert({school_id:S.sid,student_id:r.id,text:hta.value.trim(),updated_by:S.user.id});if(error)fail(error);else{S.hc[r.id]=hta.value.trim();render()}}},"Save comment")));
  const sel=el("select",{onchange:e=>{S.card=+e.target.value;render()}},R.map((x,i)=>el("option",{value:i,selected:i===S.card},(i+1)+". "+x.name)));
  const f=v=>v==null?"":fmt(Number(v),0);
  const tr=sj.map(n=>{const x=ix[n]||{},p=x.final_mark==null?null:Number(x.final_mark),g=p===null?null:gradeOf(p);
@@ -251,7 +257,7 @@ function parentsView(){
   if(!ids.length){st.textContent="Nothing changed.";return}
   const ins=[],ups=[];
   for(const id of ids){const d=S.pcd[id],nm=L.find(s=>s.id===id).name;
-   const p={student_id:id,parent_name:(d.parent_name||"").trim(),phone:(d.phone||"").trim(),email:(d.email||"").trim(),consent:!!d.consent,updated_at:new Date().toISOString()};
+   const p={school_id:S.sid,student_id:id,parent_name:(d.parent_name||"").trim(),phone:(d.phone||"").trim(),email:(d.email||"").trim(),consent:!!d.consent,updated_at:new Date().toISOString()};
    if(p.phone&&!waNum(p.phone)){st.textContent="Check the phone number for "+nm;return}
    if(p.email&&!/^\S+@\S+\.\S+$/.test(p.email)){st.textContent="Check the email for "+nm;return}
    if(!p.parent_name&&!p.phone&&!p.email&&!S.pc[id])continue;
@@ -286,7 +292,7 @@ function examsView(){
  const ps=periods(),st=el("span",{class:"mu"});
  const yr=el("input",{type:"text",value:S.set.year||"2026",style:"width:90px"}),tm=el("input",{type:"text",value:S.set.term||"Term 1",style:"width:110px"}),nm=el("input",{type:"text",placeholder:"Exam name, e.g. End of term",style:"width:220px"});
  const add=el("button",{class:"btn pri",onclick:async()=>{if(!nm.value.trim()){st.textContent="Type an exam name.";return}
-  const{error}=await sb.from("examination_periods").insert({academic_year:yr.value.trim(),term:tm.value.trim(),form:S.form,exam_name:nm.value.trim(),status:"draft",created_by:S.user.id});
+  const{error}=await sb.from("examination_periods").insert({school_id:S.sid,academic_year:yr.value.trim(),term:tm.value.trim(),form:S.form,exam_name:nm.value.trim(),status:"draft",created_by:S.user.id});
   if(error)st.textContent="Could not create: "+error.message;else{S.ex=null;await reload()}}},"Create exam for Form "+S.form);
  const NEXT={draft:[["open","Open for marks"]],open:[["submitted","Submit"]],submitted:[["approved","Approve"],["open","Reopen"]],approved:[["locked","Lock"],["open","Reopen"]],locked:[]};
  const rows=ps.map(p=>el("tr",null,el("td",{class:"l"},p.exam_name),el("td",null,p.term+" "+p.academic_year),el("td",null,p.status),
@@ -294,7 +300,7 @@ function examsView(){
    if(!confirm(n[1]+" — "+p.exam_name+"?"))return;
    const u=await sb.from("examination_periods").update({status:n[0],updated_at:new Date().toISOString()}).eq("id",p.id);
    if(u.error){fail(u.error);return}
-   const lg=await sb.from("examination_approvals").insert({examination_id:p.id,action:n[0],approved_by:S.user.id,notes:""});
+   const lg=await sb.from("examination_approvals").insert({school_id:S.sid,examination_id:p.id,action:n[0],approved_by:S.user.id,notes:""});
    if(lg.error)alert("Status changed, but the approval log could not be saved: "+lg.error.message);
    await reload()}},n[1])))));
  return el("div",null,el("div",{class:"card"},el("b",null,"New exam"),el("div",{class:"row",style:"margin-top:8px"},yr,tm,nm),el("div",{class:"row"},add,st)),
@@ -306,8 +312,8 @@ function teachersView(){
   el("td",null,el("select",{disabled:!isAdmin()&&(p.role==="head"||p.role==="admin"),onchange:async e=>{const{error}=await sb.from("profiles").update({role:e.target.value}).eq("id",p.id);if(error)fail(error);else reload()}},
    roleOpts(shown(p.role)).map(o=>el("option",{value:o[0],selected:o[0]===shown(p.role)},o[1]))))));
  const ar=sj.map(n=>{const cur=S.assign.find(a=>a.form===S.form&&a.subject===n);
-  return el("tr",null,el("td",{class:"l"},n),el("td",null,el("select",{onchange:async e=>{try{let r=await sb.from("assignments").delete().eq("form",S.form).eq("subject",n);if(r.error)throw r.error;
-    if(e.target.value){r=await sb.from("assignments").insert({teacher_id:e.target.value,form:S.form,subject:n});if(r.error)throw r.error}await reload()}catch(x){fail(x)}}},
+  return el("tr",null,el("td",{class:"l"},n),el("td",null,el("select",{onchange:async e=>{try{let r=await sb.from("assignments").delete().eq("school_id",S.sid).eq("form",S.form).eq("subject",n);if(r.error)throw r.error;
+    if(e.target.value){r=await sb.from("assignments").insert({school_id:S.sid,teacher_id:e.target.value,form:S.form,subject:n});if(r.error)throw r.error}await reload()}catch(x){fail(x)}}},
    el("option",{value:""},"— none —"),staff.map(p=>el("option",{value:p.id,selected:cur&&cur.teacher_id===p.id},p.full_name||p.email)))))});
  return el("div",null,el("div",{class:"card scroll"},el("b",null,"Accounts — approve teachers here"),el("table",null,el("tr",null,["Name","Email","Role"].map(h=>el("th",null,h))),pr)),
   el("div",{class:"card scroll"},el("b",null,"Who marks which subject in Form "+S.form),el("table",null,el("tr",null,["Subject","Teacher"].map(h=>el("th",null,h))),ar)))}
@@ -315,14 +321,14 @@ function setupView(){
  const sj=el("textarea",{rows:9,style:TA},subjects().join("\n")),s1=el("span",{class:"mu"});
  const b1=el("button",{class:"btn pri",onclick:async()=>{const list=sj.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,12);
   if(!list.length){s1.textContent="Add at least one subject.";return}
-  try{let r=await sb.from("subjects").delete().eq("form",S.form);if(r.error)throw r.error;r=await sb.from("subjects").insert(list.map((n,i)=>({form:S.form,name:n,ord:i+1})));if(r.error)throw r.error;await reload()}catch(e){s1.textContent="Could not save: "+e.message}}},"Save subjects");
+  try{let r=await sb.from("subjects").delete().eq("school_id",S.sid).eq("form",S.form);if(r.error)throw r.error;r=await sb.from("subjects").insert(list.map((n,i)=>({school_id:S.sid,form:S.form,name:n,ord:i+1})));if(r.error)throw r.error;await reload()}catch(e){s1.textContent="Could not save: "+e.message}}},"Save subjects");
  const f=(k,ph,w)=>el("input",{type:"text",maxlength:60,placeholder:ph,value:S.set[k]||"",style:"width:"+w+"px"});
  const tm=f("term","Term",110),yr=f("year","Year",90),ct=f("class_teacher_"+S.form,"Class teacher name (Form "+S.form+")",230),ht=f("head_teacher","Head teacher name",230),s2=el("span",{class:"mu"});
- const b2=el("button",{class:"btn pri",onclick:async()=>{const{error}=await sb.from("settings").upsert([["term",tm],["year",yr],["class_teacher_"+S.form,ct],["head_teacher",ht]].map(x=>({key:x[0],value:x[1].value.trim()})));if(error)s2.textContent="Could not save: "+error.message;else{await reload()}}},"Save");
+ const b2=el("button",{class:"btn pri",onclick:async()=>{const{error}=await sb.from("settings").upsert([["term",tm],["year",yr],["class_teacher_"+S.form,ct],["head_teacher",ht]].map(x=>({school_id:S.sid,key:x[0],value:x[1].value.trim()})),{onConflict:"school_id,key"});if(error)s2.textContent="Could not save: "+error.message;else{await reload()}}},"Save");
  const sc=scale34(),ins=sc.map(v=>el("input",{type:"number",class:"m",min:0,max:100,value:v})),s3=el("span",{class:"mu"});
  const b3=el("button",{class:"btn pri",onclick:async()=>{const a=ins.map(x=>parseFloat(x.value));
   if(a.some(x=>isNaN(x)||x<0||x>100)||a.some((x,i)=>i&&x>=a[i-1])){s3.textContent="Each grade must start lower than the one above it (0 to 100).";return}
-  const{error}=await sb.from("settings").upsert({key:"scale34",value:JSON.stringify(a)});if(error)s3.textContent="Could not save: "+error.message;else await reload()}},"Save boundaries");
+  const{error}=await sb.from("settings").upsert({school_id:S.sid,key:"scale34",value:JSON.stringify(a)},{onConflict:"school_id,key"});if(error)s3.textContent="Could not save: "+error.message;else await reload()}},"Save boundaries");
  const scaleCard=upper()?el("div",{class:"card"},el("b",null,"Grade boundaries, Forms 3 and 4"),el("p",{class:"mu"},"Lowest mark (%) for each grade. Grade 9 is anything below grade 8. Check these and change them to match your school’s policy."),
   el("div",{class:"scroll"},el("table",null,el("tr",null,["Grade","Meaning","From mark (%)"].map(h=>el("th",null,h))),ins.map((x,i)=>el("tr",null,el("td",null,MEANS[i][0]),el("td",{class:"l"},MEANS[i][1]+" · "+MEANS[i][2]),el("td",null,x))))),
   el("div",{class:"row",style:"margin-top:8px"},b3,s3)):null;
@@ -334,16 +340,18 @@ function render(){
  const fs=el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.form;return}S.form=+e.target.value;S.card=0;S.sub=null;try{await loadMarks()}catch(x){fail(x)}loadDraft();render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===S.form},"Form "+n)));
  const V={entry:entryView,comments:commentsView,students:studentsView,results:resultsView,cards:cardView,exams:examsView,parents:parentsView,send:sendView,teachers:teachersView,setup:setupView};
  const tab=tabs.some(t=>t[0]===S.tab)?S.tab:"entry";
+ const ss=el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.sid;return}setSchool(e.target.value);S.ex=null;S.card=0;S.sub=null;S.pcd={};S.pcDirty={};await reload()}},S.schools.map(x=>el("option",{value:x.id,selected:x.id===S.sid},x.short_name||x.name)));
+ const multi=isAdmin()&&S.schools.length>1;
  app.replaceChildren(
   el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL+" — Results"),el("p",null,termLine()+" · "+(S.prof.full_name||S.user.email)+" · "+({admin:"Administrator",head:"Head teacher"}[S.prof.role]||"Teacher"))),
    el("div",null,el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
-  el("div",{class:"row noprint",style:"margin-top:12px"},el("label",null,"Class: "),fs,el("button",{class:"btn",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;reload()}},"Refresh")),
+  el("div",{class:"row noprint",style:"margin-top:12px"},multi?el("label",null,"School: "):null,multi?ss:null,el("label",null,"Class: "),fs,el("button",{class:"btn",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;reload()}},"Refresh")),
   el("div",{class:"tabs noprint"},tabs.map(t=>el("button",{class:tab===t[0]?"on":"",onclick:()=>{S.tab=t[0];render()}},t[1]))),
   V[tab]())}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
 function newPwView(){
  const pw=el("input",{type:"password",class:"full",placeholder:"New password (6 or more characters)",autocomplete:"new-password"}),out=el("p",{class:"mu"});
- app.replaceChildren(el("header",null,el("h1",null,SCHOOL+" — Results"),el("p",null,"Choose a new password")),
+ app.replaceChildren(el("header",null,el("h1",null,PLATFORM),el("p",null,"Choose a new password")),
   el("div",{class:"card",style:"margin-top:12px"},pw,el("div",{class:"row"},el("button",{class:"btn pri",onclick:async()=>{
    if(pw.value.length<6){out.textContent="Use 6 or more characters.";return}
    const{error}=await sb.auth.updateUser({password:pw.value});if(error){out.textContent=error.message;return}
