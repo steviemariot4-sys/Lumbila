@@ -53,6 +53,7 @@ const SCHOOL="LUMBILA CDSS";
 const B12=[[80,"A","Excellent"],[70,"B+","Very Good"],[60,"B","Good"],[50,"C","Average"],[39,"D","Pass"],[0,"F","Fail"]];
 const MEANS=[["1","Distinction","Excellent"],["2","Distinction","Excellent"],["3","Credit","Very good"],["4","Credit","Good"],["5","Credit","Good"],["6","Credit","Satisfactory"],["7","Pass","Ordinary pass"],["8","Pass","Weak pass"],["9","Fail","Unsuccessful"]];
 const DEF34=[80,75,70,65,60,55,50,40];
+const H0=location.hash+" "+location.search;
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
 const S={user:null,prof:null,form:1,tab:"entry",sub:null,draft:null,dirty:false,card:0,students:[],subjects:[],assign:[],marks:[],mx:{},cc:{},hc:{},set:{},profiles:[],periods:[],ex:null,am:[],amx:{},sr:[],cr:[],comp:"CA1",pc:{},pcd:{},pcDirty:{}};
 const TA="width:100%;padding:8px;font:inherit;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)";
@@ -347,7 +348,14 @@ function newPwView(){
    if(pw.value.length<6){out.textContent="Use 6 or more characters.";return}
    const{error}=await sb.auth.updateUser({password:pw.value});if(error){out.textContent=error.message;return}
    history.replaceState(null,"",location.pathname);const{data}=await sb.auth.getSession();
-   data.session?start(data.session.user):loginView("Password changed. Please sign in.")}},"Save new password")),out))}
-const recov=/type=recovery/.test(location.hash);
-sb.auth.getSession().then(({data})=>{if(recov&&data.session){newPwView();return}data.session?start(data.session.user):loginView()});
+   data.session?start(data.session.user):loginView("Password changed. Please sign in.")}},"Save new password"),el("button",{class:"btn",onclick:()=>{history.replaceState(null,"",location.pathname);sb.auth.signOut().then(()=>loginView())}},"Cancel")),out))}
+const recov=/type=recovery/.test(H0);
+const linkErr=(()=>{if(!/error_code=|error_description=|[?&]error=/.test(H0))return"";return/otp_expired|expired|invalid/i.test(H0)?"This reset link has expired or was already used. Tap Forgot Password and use the newest email within one hour.":"The link did not work. Please request a new one with Forgot Password."})();
+let pwShown=false;
+sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"&&!pwShown){pwShown=true;setTimeout(newPwView,0)}});
+sb.auth.getSession().then(({data})=>{
+ if(pwShown)return;
+ if(recov&&data.session){pwShown=true;newPwView();return}
+ if(linkErr){history.replaceState(null,"",location.pathname);loginView(linkErr);return}
+ data.session?start(data.session.user):loginView()});
 </script></body></html>
