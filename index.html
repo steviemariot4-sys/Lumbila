@@ -35,6 +35,15 @@ th{background:var(--ac2)}td.l{text-align:left}
 .rc h2{margin:0;text-align:center}.rc .sub{text-align:center;margin:2px 0 10px;font-weight:bold}
 @media print{.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0}}
 .full{width:100%;margin-bottom:8px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}select{max-width:100%;text-overflow:ellipsis}
+.lg{max-width:420px;margin:24px auto;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;text-align:center}
+.lg svg{width:52px;height:52px;color:var(--ac)}
+.lg .sch{font-weight:bold;font-size:15px;letter-spacing:.3px;margin:6px 0 14px}
+.lg h2{margin:6px 0 2px;font-size:26px}
+.lg .fl{display:block;text-align:left;font-weight:bold;margin:14px 0 6px}
+.lg input{width:100%;padding:13px;font-size:16px}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--ac);font:inherit;font-size:14px;padding:8px;cursor:pointer}
+.lg .lk{background:none;border:0;color:var(--ac);font:inherit;cursor:pointer;padding:8px}
+.lg .go{width:100%;padding:15px;font-size:17px;font-weight:bold;margin-top:12px;border-radius:10px}
 </style></head>
 <body><div class="wrap" id="app"><div class="card">Loading…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -105,14 +114,24 @@ const noEx=()=>el("div",{class:"card"},isHead()?"No exam yet for Form "+S.form+"
 const noStu=()=>el("div",{class:"card"},"No students in Form "+S.form+" yet. Open the ",el("b",null,"Students")," tab and add the names (type or paste, one per line).");
 
 /* ---------- login ---------- */
-function loginView(msg){
- const em=el("input",{type:"email",class:"full",placeholder:"Email",autocomplete:"username"}),pw=el("input",{type:"password",class:"full",placeholder:"Password (6 or more characters)",autocomplete:"current-password"}),nm=el("input",{type:"text",class:"full",placeholder:"Full name (only for a new account)"});
- const out=el("p",{class:"mu"},msg||"");
- const go=async f=>{out.textContent="Please wait…";try{const r=await f();if(r.error)throw r.error;if(r.data&&r.data.session)await start(r.data.session.user);else out.textContent="Account created. Check your email to confirm, then sign in. The head teacher must approve you before you can see anything."}catch(e){out.textContent=e.message||"Could not sign in"}};
- app.replaceChildren(el("header",null,el("h1",null,SCHOOL+" — Results"),el("p",null,"Sign in with your school email")),
-  el("div",{class:"card",style:"margin-top:12px"},em,pw,nm,
-   el("div",{class:"row"},el("button",{class:"btn pri",onclick:()=>go(()=>sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value}))},"Sign in"),
-    el("button",{class:"btn",onclick:()=>go(()=>sb.auth.signUp({email:em.value.trim(),password:pw.value,options:{data:{full_name:nm.value.trim()}}}))},"Create account")),out))}
+function loginView(msg,mode){
+ mode=mode||"in";const up=mode==="up";
+ const em=el("input",{type:"email",placeholder:"Enter your email address",autocomplete:"username"}),pw=el("input",{type:"password",placeholder:"Enter your password",autocomplete:up?"new-password":"current-password"}),nm=el("input",{type:"text",placeholder:"Enter your full name"});
+ const out=el("p",{class:"mu",style:"min-height:20px"},msg||"");
+ const go=async f=>{out.textContent="Please wait…";try{const r=await f();if(r.error)throw r.error;if(r.data&&r.data.session)await start(r.data.session.user);else out.textContent="Account created. The head teacher must approve you before you can see anything."}catch(e){out.textContent=e.message||"Could not sign in"}};
+ const eye=el("button",{type:"button",onclick:()=>{const h=pw.type==="password";pw.type=h?"text":"password";eye.textContent=h?"Hide":"Show"}},"Show");
+ const main=up?el("button",{class:"btn pri go",onclick:()=>{if(!nm.value.trim()){out.textContent="Type your full name.";return}go(()=>sb.auth.signUp({email:em.value.trim(),password:pw.value,options:{data:{full_name:nm.value.trim()}}}))}},"CREATE ACCOUNT"):el("button",{class:"btn pri go",onclick:()=>go(()=>sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value}))},"LOGIN");
+ const forgot=el("div",{style:"text-align:right"},el("button",{type:"button",class:"lk",onclick:async()=>{if(!em.value.trim()){out.textContent="Type your email first.";return}out.textContent="Please wait…";const{error}=await sb.auth.resetPasswordForEmail(em.value.trim(),{redirectTo:location.origin+location.pathname});out.textContent=error?error.message:"If this email has an account, a reset link has been sent. Check your inbox and spam folder."}},"Forgot Password?"));
+ const cap=el("div");cap.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5v4.5c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.5"/><path d="M22 9v6"/></svg>';
+ app.replaceChildren(el("div",{class:"lg"},cap,
+  el("div",{class:"sch"},"LUMBILA COMMUNITY DAY SECONDARY SCHOOL"),
+  el("h2",null,up?"Create Account":"Welcome Back"),el("p",{class:"mu"},up?"New teacher? Register here":"Sign in to your school account"),
+  up?el("label",{class:"fl"},"Full Name"):null,up?nm:null,
+  el("label",{class:"fl"},"Email Address"),em,
+  el("label",{class:"fl"},"Password"),el("div",{class:"pw"},pw,eye),
+  up?null:forgot,main,out,
+  el("button",{type:"button",class:"lk",onclick:()=>loginView("",up?"in":"up")},up?"Already have an account? Sign in":"New teacher? Create an account"),
+  el("p",{class:"mu",style:"font-size:12px"},"Contact your school administrator if you need assistance.")))}
 function pendingView(){app.replaceChildren(el("header",null,el("h1",null,SCHOOL+" — Results")),
  el("div",{class:"card",style:"margin-top:12px"},el("p",null,"Your account ("+S.user.email+") is waiting for approval by the head teacher."),el("p",{class:"mu"},"Ask them to approve you, then tap Check again."),
   el("div",{class:"row"},el("button",{class:"btn pri",onclick:()=>start(S.user)},"Check again"),el("button",{class:"btn",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))))}
@@ -316,10 +335,19 @@ function render(){
  const tab=tabs.some(t=>t[0]===S.tab)?S.tab:"entry";
  app.replaceChildren(
   el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL+" — Results"),el("p",null,termLine()+" · "+(S.prof.full_name||S.user.email)+" · "+({admin:"Administrator",head:"Head teacher"}[S.prof.role]||"Teacher"))),
-   el("button",{class:"btn",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))),
+   el("div",null,el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
   el("div",{class:"row noprint",style:"margin-top:12px"},el("label",null,"Class: "),fs,el("button",{class:"btn",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;reload()}},"Refresh")),
   el("div",{class:"tabs noprint"},tabs.map(t=>el("button",{class:tab===t[0]?"on":"",onclick:()=>{S.tab=t[0];render()}},t[1]))),
   V[tab]())}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
-sb.auth.getSession().then(({data})=>data.session?start(data.session.user):loginView());
+function newPwView(){
+ const pw=el("input",{type:"password",class:"full",placeholder:"New password (6 or more characters)",autocomplete:"new-password"}),out=el("p",{class:"mu"});
+ app.replaceChildren(el("header",null,el("h1",null,SCHOOL+" — Results"),el("p",null,"Choose a new password")),
+  el("div",{class:"card",style:"margin-top:12px"},pw,el("div",{class:"row"},el("button",{class:"btn pri",onclick:async()=>{
+   if(pw.value.length<6){out.textContent="Use 6 or more characters.";return}
+   const{error}=await sb.auth.updateUser({password:pw.value});if(error){out.textContent=error.message;return}
+   history.replaceState(null,"",location.pathname);const{data}=await sb.auth.getSession();
+   data.session?start(data.session.user):loginView("Password changed. Please sign in.")}},"Save new password")),out))}
+const recov=/type=recovery/.test(location.hash);
+sb.auth.getSession().then(({data})=>{if(recov&&data.session){newPwView();return}data.session?start(data.session.user):loginView()});
 </script></body></html>
