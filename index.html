@@ -451,36 +451,54 @@ const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice
 const tname=id=>{const p=S.profiles.find(x=>x.id===id);return p?(p.full_name||p.email):"—"};
 function modShell(t,...k){app.replaceChildren(dashHeader(termLine()+" · "+t),el("div",{class:"row noprint",style:"margin-top:12px"},el("button",{class:"btn",onclick:()=>{S.mod=null;S.areg=null;render()}},"‹ Dashboard")),...k)}
 const sqlMsg=e=>el("div",{class:"card"},el("p",{class:"f"},"Could not load: "+((e&&e.message)||e)),el("p",{class:"mu"},"If this is the first time, run schema_phase1.sql in the Supabase SQL editor, then reload."));
+const PT=["07:30","08:10","08:50","09:30","10:10","11:20","12:00","12:40"];
+const myCodes=()=>(S.tc||[]).filter(t=>t.profile_id===S.user.id).map(t=>t.code);
+const isMine=x=>x.teacher_id===S.user.id||(!!x.teacher_code&&myCodes().includes(x.teacher_code));
+const tn=x=>{if(x.teacher_code){const t=(S.tc||[]).find(y=>y.code===x.teacher_code);return x.teacher_code+" "+(t?t.name:"")}return x.teacher_id?tname(x.teacher_id):"—"};
+async function loadTT(){S.slots=await all("timetable_slots");S.tc=(await all("teacher_codes")).sort((a,b)=>a.code.localeCompare(b.code))}
 async function timetableView(){
- S.slots=await all("timetable_slots");
- const mine=!isHead(),tf=S.tf||1,L=S.slots.filter(x=>mine?x.teacher_id===S.user.id:x.form===tf),sel=S.tsel||{d:1,p:1};
- const cell=(d,p)=>{const x=L.find(y=>y.day===d&&y.period===p);
-  const td=el("td",{style:"white-space:normal;min-width:84px;font-size:12px"+(x?";background:var(--ac2)":"")},x?[el("b",null,x.subject),el("br"),mine?"Form "+x.form:tname(x.teacher_id),x.room?" · "+x.room:""]:"");
+ await loadTT();
+ const mine=!isHead(),tf=S.tf||1,L=S.slots.filter(x=>mine?isMine(x):x.form===tf),sel=S.tsel||{d:1,p:1};
+ const cell=(d,p)=>{const xs=L.filter(y=>y.day===d&&y.period===p);
+  const td=el("td",{style:"white-space:normal;min-width:88px;font-size:12px"+(xs.length?";background:var(--ac2)":"")},xs.map(x=>{
+   const dv=el("div",{style:"padding:2px 0"+(!mine&&sel.id===x.id?";outline:2px solid var(--gold)":"")},el("b",null,x.subject),el("br"),mine?"Form "+x.form:tn(x),x.room?" · "+x.room:"");
+   if(!mine)dv.addEventListener("click",ev=>{ev.stopPropagation();S.tsel={d,p,id:x.id};render()});return dv}));
   if(!mine){td.style.cursor="pointer";td.addEventListener("click",()=>{S.tsel={d,p};render()})}return td};
- const grid=el("div",{class:"card scroll"},el("table",null,el("tr",null,el("th",null,""),DAYS.map(d=>el("th",null,d))),Array.from({length:NP},(_,i)=>el("tr",null,el("th",null,"P"+(i+1)),DAYS.map((_,j)=>cell(j+1,i+1))))),
-  mine&&!L.length?el("p",{class:"mu"},"No lessons have been assigned to you yet. The head teacher sets the timetable."):null);
- let ed=null;
- if(!mine){const cur=L.find(y=>y.day===sel.d&&y.period===sel.p)||{},st=el("span",{class:"mu"}),
-  mk=(opts,val,fn)=>el("select",{onchange:e=>fn(e.target.value)},opts.map(o=>el("option",{value:o[0],selected:String(o[0])===String(val)},o[1])));
-  const sj=S.subjects.filter(x=>x.form===tf).sort((a,b)=>a.ord-b.ord).map(x=>x.name);
-  const sS=mk(sj.map(n=>[n,n]),cur.subject||sj[0],()=>{}),tS=mk([["","— no teacher —"]].concat(S.profiles.filter(x=>x.role!=="pending").map(x=>[x.id,x.full_name||x.email])),cur.teacher_id||"",()=>{}),rm=el("input",{type:"text",maxlength:30,placeholder:"Room",value:cur.room||"",style:"width:110px"});
-  ed=el("div",{class:"card"},el("b",null,"Edit lesson: "+DAYS[sel.d-1]+" period "+sel.p),el("p",{class:"mu"},"Tap a cell in the table to choose the slot."),
+ const grid=el("div",{class:"card scroll"},el("table",null,el("tr",null,el("th",null,""),DAYS.map(d=>el("th",null,d))),
+  Array.from({length:NP},(_,i)=>el("tr",null,el("th",null,"P"+(i+1),el("br"),PT[i]),DAYS.map((_,j)=>cell(j+1,i+1))))),
+  mine&&!L.length?el("p",{class:"mu"},"No lessons are linked to your account yet. Ask the head teacher to link your teacher code."):null,
+  el("p",{class:"mu",style:"font-size:12px"},"Break 10:50–11:20. Friday period 8 is Sports & Clubs."));
+ let ed=null,tc=null;
+ if(!mine){
+  const here=L.filter(y=>y.day===sel.d&&y.period===sel.p),cur=here.find(y=>y.id===sel.id)||here[0]||{},st=el("span",{class:"mu"});
+  const sj=S.subjects.filter(x=>x.form===tf).sort((a,b)=>a.ord-b.ord).map(x=>x.name);if(cur.subject&&!sj.includes(cur.subject))sj.unshift(cur.subject);
+  const mk=(o,v)=>el("select",null,o.map(x=>el("option",{value:x[0],selected:String(x[0])===String(v)},x[1])));
+  const sS=mk(sj.map(n=>[n,n]),cur.subject||sj[0]),tS=mk([["","— no teacher —"]].concat(S.tc.map(t=>[t.code,t.code+" "+t.name])),cur.teacher_code||""),rm=el("input",{type:"text",maxlength:30,placeholder:"Room",value:cur.room||"",style:"width:110px"});
+  const rec=()=>({school_id:S.sid,form:tf,day:sel.d,period:sel.p,subject:sS.value,teacher_code:tS.value||null,room:rm.value.trim()||null});
+  const run=async q=>{if(!sS.value){st.textContent="Add subjects for this form in Setup first.";return}const{error}=await q();if(error)st.textContent="Could not save: "+error.message;else render()};
+  ed=el("div",{class:"card"},el("b",null,"Edit: "+DAYS[sel.d-1]+" period "+sel.p+" ("+PT[sel.p-1]+")"),el("p",{class:"mu"},"Tap a cell (or a lesson inside it) in the table above. "+(here.length>1?here.length+" lessons run at this time; the outlined one is being edited.":"")),
    el("div",{class:"row"},el("label",null,"Subject"),sS,el("label",null,"Teacher"),tS,rm),
-   el("div",{class:"row"},el("button",{class:"btn pri",onclick:async()=>{if(!sS.value){st.textContent="Add subjects for this form in Setup first.";return}
-     const{error}=await sb.from("timetable_slots").upsert({school_id:S.sid,form:tf,day:sel.d,period:sel.p,subject:sS.value,teacher_id:tS.value||null,room:rm.value.trim()||null},{onConflict:"school_id,form,day,period"});
-     if(error)st.textContent="Could not save: "+error.message;else render()}},"Save lesson"),
-    cur.id?el("button",{class:"btn",onclick:async()=>{if(!confirm("Remove this lesson?"))return;const{error}=await sb.from("timetable_slots").delete().eq("id",cur.id);if(error)st.textContent="Could not remove (it may already have attendance): "+error.message;else render()}},"Remove"):null,st))}
+   el("div",{class:"row"},el("button",{class:"btn pri",onclick:()=>run(()=>cur.id?sb.from("timetable_slots").update(rec()).eq("id",cur.id):sb.from("timetable_slots").insert(rec()))},cur.id?"Save changes":"Add lesson"),
+    cur.id?el("button",{class:"btn",onclick:()=>run(()=>sb.from("timetable_slots").insert(rec()))},"Add as extra lesson"):null,
+    cur.id?el("button",{class:"btn",onclick:()=>{if(confirm("Remove this lesson?"))run(()=>sb.from("timetable_slots").delete().eq("id",cur.id))}},"Remove"):null,st));
+  const pr=S.profiles.filter(x=>x.role!=="pending"),lk=async(c,pid)=>(await sb.from("teacher_codes").update({profile_id:pid||null}).eq("school_id",S.sid).eq("code",c)).error;
+  tc=el("div",{class:"card"},el("b",null,"Teacher accounts"),el("p",{class:"mu"},"Link each teacher code to that teacher’s login, so they see their own timetable and can take attendance."),
+   el("div",{class:"row"},el("button",{class:"btn",onclick:async()=>{let n=0;const used=new Set(S.tc.map(t=>t.profile_id).filter(Boolean));
+    for(const t of S.tc){if(t.profile_id)continue;const m=pr.filter(x=>(x.full_name||"").toLowerCase().includes(t.name.toLowerCase())&&!used.has(x.id));if(m.length===1&&!(await lk(t.code,m[0].id))){used.add(m[0].id);n++}}
+    alert(n+" teacher(s) linked by surname.");render()}},"Auto-link by surname")),
+   el("div",{class:"scroll"},el("table",null,S.tc.map(t=>el("tr",null,el("td",null,t.code),el("td",{class:"l"},t.name),el("td",null,el("select",{onchange:async e=>{const er=await lk(t.code,e.target.value);if(er)alert(er.message);render()}},
+     [el("option",{value:""},"— not linked —")].concat(pr.map(x=>el("option",{value:x.id,selected:x.id===t.profile_id},x.full_name||x.email))))))))))}
  modShell(mine?"MY TIMETABLE":"TIMETABLE",
-  mine?null:el("div",{class:"row"},el("label",null,"Class: "),el("select",{onchange:e=>{S.tf=+e.target.value;S.tsel=null;render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===tf},"Form "+n)))),grid,ed)}
+  mine?null:el("div",{class:"row"},el("label",null,"Class: "),el("select",{onchange:e=>{S.tf=+e.target.value;S.tsel=null;render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===tf},"Form "+n)))),grid,ed,tc)}
 async function attendanceView(){
  const dt=S.adt||(S.adt=iso(new Date()));
- S.slots=await all("timetable_slots");S.regs=await all("attendance_registers",q=>q.eq("lesson_date",dt));
+ await loadTT();S.regs=await all("attendance_registers",q=>q.eq("lesson_date",dt));
  if(S.areg){await regView(S.areg,dt);return}
  const wd=new Date(dt+"T00:00:00").getDay(),head=isHead();
- const L=S.slots.filter(x=>x.day===wd&&(head||x.teacher_id===S.user.id)).sort((a,b)=>a.period-b.period||a.form-b.form);
+ const L=S.slots.filter(x=>x.day===wd&&(head||isMine(x))).sort((a,b)=>a.period-b.period||a.form-b.form);
  const rg=x=>S.regs.find(r=>r.slot_id===x.id),done=L.filter(x=>rg(x)&&rg(x).status==="submitted").length;
  const rows=L.map(x=>{const r=rg(x),t=r?(r.status==="submitted"?"Submitted":"Draft"):"Not recorded";
-  return el("tr",null,el("td",null,"P"+x.period),el("td",{class:"l"},x.subject),el("td",null,"Form "+x.form),head?el("td",{class:"l"},tname(x.teacher_id)):null,el("td",{class:r&&r.status==="submitted"?"ok":"f"},t),
+  return el("tr",null,el("td",null,"P"+x.period),el("td",{class:"l"},x.subject),el("td",null,"Form "+x.form),head?el("td",{class:"l"},tn(x)):null,el("td",{class:r&&r.status==="submitted"?"ok":"f"},t),
    el("td",null,el("button",{class:"btn",onclick:()=>{S.areg=x.id;render()}},r&&r.status==="submitted"?"View":"Open")))});
  modShell("ATTENDANCE",el("div",{class:"card"},el("div",{class:"row"},el("label",null,"Date: "),el("input",{type:"date",value:dt,onchange:e=>{if(e.target.value){S.adt=e.target.value;render()}}})),
   L.length?el("p",{class:"mu"},done+" of "+L.length+" registers submitted"+(head?" (all teachers)":"")):null),
@@ -490,7 +508,7 @@ async function regView(sid,dt){
  const sl=S.slots.find(x=>x.id===sid);if(!sl){S.areg=null;render();return}
  let reg=S.regs.find(r=>r.slot_id===sid);const D={};
  if(reg){const{data,error}=await sb.from("attendance_entries").select("*").eq("register_id",reg.id);if(error)throw error;data.forEach(e=>D[e.student_id]=e.status)}
- const L=S.students.filter(x=>x.form===sl.form).sort((a,b)=>a.ord-b.ord),sub=!!reg&&reg.status==="submitted",edit=!sub&&sl.teacher_id===S.user.id,fix=sub&&isHead();
+ const L=S.students.filter(x=>x.form===sl.form).sort((a,b)=>a.ord-b.ord),sub=!!reg&&reg.status==="submitted",edit=!sub&&isMine(sl),fix=sub&&isHead();
  const msg=el("span",{class:"mu"}),cnt=el("span",{class:"mu"}),upd=()=>{cnt.textContent=AST.map(a=>a+": "+L.filter(x=>D[x.id]===a).length).join(" · ")+" · Unmarked: "+L.filter(x=>!D[x.id]).length};
  const save=async fin=>{
   if(fin&&L.some(x=>!D[x.id])){msg.textContent="Mark every learner before submitting.";return}
@@ -509,7 +527,7 @@ async function regView(sid,dt){
   return el("tr",null,el("td",null,i+1),el("td",{class:"l"},x.name),el("td",null,c))});
  upd();
  modShell("ATTENDANCE",el("div",{class:"row noprint"},el("button",{class:"btn",onclick:()=>{S.areg=null;render()}},"‹ Lessons")),
-  el("div",{class:"card"},el("b",null,sl.subject+" · Form "+sl.form+" · Period "+sl.period),el("p",{class:"mu"},dt+" · "+tname(sl.teacher_id)+" · "+(sub?"Submitted and locked":reg?"Draft":"Not started")),
+  el("div",{class:"card"},el("b",null,sl.subject+" · Form "+sl.form+" · Period "+sl.period),el("p",{class:"mu"},dt+" · "+tn(sl)+" · "+(sub?"Submitted and locked":reg?"Draft":"Not started")),
    sub&&!fix?el("p",{class:"mu"},"This register is locked. Only the head teacher can correct it."):null,
    fix?el("p",{class:"mu"},"Head teacher: change a learner’s status below. Every change is logged."):null,
    !sub&&!edit?el("p",{class:"mu"},"Only the assigned teacher can record this lesson."):null,
