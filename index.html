@@ -380,7 +380,7 @@ const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const iconEl=h=>{const d=el("div",{class:"ic"});d.innerHTML=h;return d};
 function homeView(){
  const cnt={};
- const open=async id=>{setSchool(id);S.home=false;S.ex=null;S.card=0;S.sub=null;S.pcd={};S.pcDirty={};S.tab="entry";app.replaceChildren(el("div",{class:"card"},"Loading…"));await reload()};
+ const open=async id=>{setSchool(id);S.home=false;S.dash=true;S.mod=null;S.ex=null;S.card=0;S.sub=null;S.pcd={};S.pcDirty={};S.tab="entry";app.replaceChildren(el("div",{class:"card"},"Loading…"));await reload()};
  const cards=S.schools.map(sc=>{const c=el("span",{class:"mu"});cnt[sc.id]=c;
   return el("button",{class:"sc",onclick:()=>open(sc.id)},iconEl(ICON),el("h3",null,sc.short_name||sc.name),el("p",{class:"mu"},"Its own students, teachers and results"),c)});
  const add=el("button",{class:"sc add",onclick:()=>{S.addSchool=!S.addSchool;render()}},iconEl(PLUS),el("h3",null,"Add a school"),el("p",{class:"mu"},"Create it here, then give its head the school code"));
@@ -401,20 +401,20 @@ function homeView(){
 /* ---------- teacher dashboard ---------- */
 const DI=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const MODS=[
- {k:"attendance",t:"ATTENDANCE",d:"Record attendance during assigned lessons",b:"Coming soon",ic:'<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 14l2 2 4-4"/>',
+ {k:"attendance",ov:"As head teacher or administrator you will also see every teacher’s registers, check that each lesson was recorded, reopen and correct submitted registers (with an audit trail), and view school-wide attendance reports.",t:"ATTENDANCE",d:"Record attendance during assigned lessons",b:"Open",live:1,ic:'<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 14l2 2 4-4"/>',
   pts:["Open one of your scheduled lessons and see the class list","Mark each learner Present, Absent, Late or Excused","Submit the register. It then locks, and only the head teacher can reopen and correct it","View lesson, subject, class and learner attendance summaries"]},
- {k:"fees",t:"SCHOOL FEES",d:"View permitted learner fee information",b:"Restricted",rs:1,ic:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/>',
+ {k:"fees",ov:"You decide which staff may view learner fee balances. Finance-authorised staff record payments and reports.",t:"SCHOOL FEES",d:"View permitted learner fee information",b:"Restricted",rs:1,ic:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/>',
   pts:["Shows fee-payment status and balances only where the school has granted you permission","Payments are recorded by authorised finance staff only"],
   note:"Financial records are never visible to all teachers."},
- {k:"timetable",t:"MY TIMETABLE",d:"See assigned classes, subjects and periods",b:"Coming soon",ic:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ {k:"timetable",ov:"You will build and manage the school timetable and see every teacher’s timetable.",t:"MY TIMETABLE",d:"See assigned classes, subjects and periods",b:"Open",live:1,ic:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   pts:["Your personal timetable by day and period","Each entry shows subject, class and venue","The timetable is managed by the head teacher"]},
- {k:"lessonplans",t:"LESSON PLANS",d:"Prepare, save and submit lesson plans",b:"Coming soon",ic:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+ {k:"lessonplans",ov:"You will see which teachers have prepared lesson plans and review or approve the plans they submit.",t:"LESSON PLANS",d:"Prepare, save and submit lesson plans",b:"Coming soon",ic:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
   pts:["Topic, objectives, activities, methods, resources, assessment and reflection","Save and edit drafts","Submit for review if your school uses approval"]},
- {k:"schemes",t:"SCHEMES OF WORK",d:"Prepare termly schemes and track coverage",b:"Coming soon",ic:'<path d="M4 5v14h16"/><path d="M4 17l5-6 4 3 7-9"/>',
+ {k:"schemes",ov:"You will see each teacher’s schemes of work and how much of each scheme has been covered this term.",t:"SCHEMES OF WORK",d:"Prepare termly schemes and track coverage",b:"Coming soon",ic:'<path d="M4 5v14h16"/><path d="M4 17l5-6 4 3 7-9"/>',
   pts:["Plan by subject, class and term","Topics, outcomes, periods and time allocation","Track completed, ongoing and outstanding topics"]},
- {k:"notes",t:"TEACHING NOTES",d:"Create and organise subject notes",b:"Coming soon",ic:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/><path d="M9 8h6"/>',
+ {k:"notes",ov:"You will be able to see which subjects and classes have teaching notes prepared.",t:"TEACHING NOTES",d:"Create and organise subject notes",b:"Coming soon",ic:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/><path d="M9 8h6"/>',
   pts:["Organise notes by subject, class and topic","Reuse and update notes in later terms","Sharing follows school permissions"]},
- {k:"support",t:"LEARNER SUPPORT",d:"View permitted special-needs support information",b:"Restricted",rs:1,ic:'<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>',
+ {k:"support",ov:"You will manage which designated staff and teachers can see each learner’s support information.",t:"LEARNER SUPPORT",d:"View permitted special-needs support information",b:"Restricted",rs:1,ic:'<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>',
   pts:["Confidential support records for learners who need extra help","You see only what is necessary for learners in your assigned classes"],
   note:"Access is restricted. Information is kept respectful and shared only as needed."},
  {k:"results",t:"EXAM RESULTS",d:"Enter marks, comments and report cards",b:"Open",live:1,ic:'<path d="M5 20V10M12 20V4M19 20v-7"/>'}
@@ -425,25 +425,100 @@ function dashBar(){return el("div",null,
  el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))}
 function dashHeader(sub){return el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL),el("p",null,sub)),dashBar()))}
 function dashView(){
- const role=({head:"Head teacher"}[S.prof.role])||"Teacher",who=S.prof.full_name||S.user.email;
+ const role=({head:"Head teacher",admin:"Administrator"}[S.prof.role])||"Teacher",who=S.prof.full_name||S.user.email;
  const tiles=MODS.map(m=>{const t=el("button",{class:"dt"+(m.live?" live":""),onclick:()=>{if(m.k==="results"){S.dash=false;S.mod=null;S.tab="entry"}else S.mod=m.k;render()}},
-   el("span",{class:"bd"+(m.rs?" rs":"")},m.b),iconEl('<span></span>'),el("h3",null,m.t),el("p",null,m.d));
+   el("span",{class:"bd"+(m.rs?" rs":"")},m.b),iconEl('<span></span>'),el("h3",null,m.t),el("p",null,m.k==="results"&&isHead()?"Marks, report cards, exams, teachers and setup":m.d));
   t.querySelector(".ic").innerHTML=DI(m.ic);return t});
  app.replaceChildren(dashHeader(termLine()+" · "+role),
   el("div",{class:"dw"},el("h2",null,"Welcome, "+who),el("p",{class:"mu"},"Choose a section to continue.")),
   el("div",{class:"dg"},tiles))}
 function modView(){
  const m=MODS.find(x=>x.k===S.mod);if(!m){S.mod=null;dashView();return}
+ if(m.k==="timetable"){timetableView().catch(e=>modShell("TIMETABLE",sqlMsg(e)));return}
+ if(m.k==="attendance"){attendanceView().catch(e=>modShell("ATTENDANCE",sqlMsg(e)));return}
  const ic=el("div",{class:"ic",style:"width:50px;height:50px;border-radius:50%;background:var(--ac2);display:flex;align-items:center;justify-content:center;margin-bottom:8px"});ic.innerHTML=DI(m.ic);ic.firstChild.style.cssText="width:26px;height:26px;color:var(--ac)";
  app.replaceChildren(dashHeader(termLine()+" · "+m.t),
   el("div",{class:"row noprint",style:"margin-top:12px"},el("button",{class:"btn",onclick:()=>{S.mod=null;render()}},"‹ Dashboard")),
   el("div",{class:"card mod"},ic,el("b",null,m.t.charAt(0)+m.t.slice(1).toLowerCase()),el("p",{class:"mu"},m.d),
    el("p",null,el("b",{style:"font:600 14px var(--sans)"},"This section is not available yet. It will let you:")),
-   el("ul",null,m.pts.map(x=>el("li",null,x))),m.note?el("div",{class:"note"},m.note):null,
+   el("ul",null,m.pts.map(x=>el("li",null,x))),m.note?el("div",{class:"note"},m.note):null,m.ov&&isHead()?el("div",{class:"note"},el("b",null,"For head teacher and administrator: "),m.ov):null,
    el("p",{class:"mu",style:"margin-top:14px"},"Your exam-results work is unchanged. Open it from the Exam Results tile.")))}
+
+/* ---------- timetable + attendance ---------- */
+const DAYS=["Mon","Tue","Wed","Thu","Fri"],NP=8,AST=["Present","Absent","Late","Excused"];
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const tname=id=>{const p=S.profiles.find(x=>x.id===id);return p?(p.full_name||p.email):"—"};
+function modShell(t,...k){app.replaceChildren(dashHeader(termLine()+" · "+t),el("div",{class:"row noprint",style:"margin-top:12px"},el("button",{class:"btn",onclick:()=>{S.mod=null;S.areg=null;render()}},"‹ Dashboard")),...k)}
+const sqlMsg=e=>el("div",{class:"card"},el("p",{class:"f"},"Could not load: "+((e&&e.message)||e)),el("p",{class:"mu"},"If this is the first time, run schema_phase1.sql in the Supabase SQL editor, then reload."));
+async function timetableView(){
+ S.slots=await all("timetable_slots");
+ const mine=!isHead(),tf=S.tf||1,L=S.slots.filter(x=>mine?x.teacher_id===S.user.id:x.form===tf),sel=S.tsel||{d:1,p:1};
+ const cell=(d,p)=>{const x=L.find(y=>y.day===d&&y.period===p);
+  const td=el("td",{style:"white-space:normal;min-width:84px;font-size:12px"+(x?";background:var(--ac2)":"")},x?[el("b",null,x.subject),el("br"),mine?"Form "+x.form:tname(x.teacher_id),x.room?" · "+x.room:""]:"");
+  if(!mine){td.style.cursor="pointer";td.addEventListener("click",()=>{S.tsel={d,p};render()})}return td};
+ const grid=el("div",{class:"card scroll"},el("table",null,el("tr",null,el("th",null,""),DAYS.map(d=>el("th",null,d))),Array.from({length:NP},(_,i)=>el("tr",null,el("th",null,"P"+(i+1)),DAYS.map((_,j)=>cell(j+1,i+1))))),
+  mine&&!L.length?el("p",{class:"mu"},"No lessons have been assigned to you yet. The head teacher sets the timetable."):null);
+ let ed=null;
+ if(!mine){const cur=L.find(y=>y.day===sel.d&&y.period===sel.p)||{},st=el("span",{class:"mu"}),
+  mk=(opts,val,fn)=>el("select",{onchange:e=>fn(e.target.value)},opts.map(o=>el("option",{value:o[0],selected:String(o[0])===String(val)},o[1])));
+  const sj=S.subjects.filter(x=>x.form===tf).sort((a,b)=>a.ord-b.ord).map(x=>x.name);
+  const sS=mk(sj.map(n=>[n,n]),cur.subject||sj[0],()=>{}),tS=mk([["","— no teacher —"]].concat(S.profiles.filter(x=>x.role!=="pending").map(x=>[x.id,x.full_name||x.email])),cur.teacher_id||"",()=>{}),rm=el("input",{type:"text",maxlength:30,placeholder:"Room",value:cur.room||"",style:"width:110px"});
+  ed=el("div",{class:"card"},el("b",null,"Edit lesson: "+DAYS[sel.d-1]+" period "+sel.p),el("p",{class:"mu"},"Tap a cell in the table to choose the slot."),
+   el("div",{class:"row"},el("label",null,"Subject"),sS,el("label",null,"Teacher"),tS,rm),
+   el("div",{class:"row"},el("button",{class:"btn pri",onclick:async()=>{if(!sS.value){st.textContent="Add subjects for this form in Setup first.";return}
+     const{error}=await sb.from("timetable_slots").upsert({school_id:S.sid,form:tf,day:sel.d,period:sel.p,subject:sS.value,teacher_id:tS.value||null,room:rm.value.trim()||null},{onConflict:"school_id,form,day,period"});
+     if(error)st.textContent="Could not save: "+error.message;else render()}},"Save lesson"),
+    cur.id?el("button",{class:"btn",onclick:async()=>{if(!confirm("Remove this lesson?"))return;const{error}=await sb.from("timetable_slots").delete().eq("id",cur.id);if(error)st.textContent="Could not remove (it may already have attendance): "+error.message;else render()}},"Remove"):null,st))}
+ modShell(mine?"MY TIMETABLE":"TIMETABLE",
+  mine?null:el("div",{class:"row"},el("label",null,"Class: "),el("select",{onchange:e=>{S.tf=+e.target.value;S.tsel=null;render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===tf},"Form "+n)))),grid,ed)}
+async function attendanceView(){
+ const dt=S.adt||(S.adt=iso(new Date()));
+ S.slots=await all("timetable_slots");S.regs=await all("attendance_registers",q=>q.eq("lesson_date",dt));
+ if(S.areg){await regView(S.areg,dt);return}
+ const wd=new Date(dt+"T00:00:00").getDay(),head=isHead();
+ const L=S.slots.filter(x=>x.day===wd&&(head||x.teacher_id===S.user.id)).sort((a,b)=>a.period-b.period||a.form-b.form);
+ const rg=x=>S.regs.find(r=>r.slot_id===x.id),done=L.filter(x=>rg(x)&&rg(x).status==="submitted").length;
+ const rows=L.map(x=>{const r=rg(x),t=r?(r.status==="submitted"?"Submitted":"Draft"):"Not recorded";
+  return el("tr",null,el("td",null,"P"+x.period),el("td",{class:"l"},x.subject),el("td",null,"Form "+x.form),head?el("td",{class:"l"},tname(x.teacher_id)):null,el("td",{class:r&&r.status==="submitted"?"ok":"f"},t),
+   el("td",null,el("button",{class:"btn",onclick:()=>{S.areg=x.id;render()}},r&&r.status==="submitted"?"View":"Open")))});
+ modShell("ATTENDANCE",el("div",{class:"card"},el("div",{class:"row"},el("label",null,"Date: "),el("input",{type:"date",value:dt,onchange:e=>{if(e.target.value){S.adt=e.target.value;render()}}})),
+  L.length?el("p",{class:"mu"},done+" of "+L.length+" registers submitted"+(head?" (all teachers)":"")):null),
+  el("div",{class:"card scroll"},L.length?el("table",null,el("tr",null,["Period","Subject","Class"].concat(head?["Teacher"]:[],["Status",""]).map(h=>el("th",null,h))),rows):
+   el("p",{class:"mu"},wd===0||wd===6?"No lessons at weekends.":head?"No lessons are on the timetable for this day.":"You have no lessons on this day. Check My Timetable.")))}
+async function regView(sid,dt){
+ const sl=S.slots.find(x=>x.id===sid);if(!sl){S.areg=null;render();return}
+ let reg=S.regs.find(r=>r.slot_id===sid);const D={};
+ if(reg){const{data,error}=await sb.from("attendance_entries").select("*").eq("register_id",reg.id);if(error)throw error;data.forEach(e=>D[e.student_id]=e.status)}
+ const L=S.students.filter(x=>x.form===sl.form).sort((a,b)=>a.ord-b.ord),sub=!!reg&&reg.status==="submitted",edit=!sub&&sl.teacher_id===S.user.id,fix=sub&&isHead();
+ const msg=el("span",{class:"mu"}),cnt=el("span",{class:"mu"}),upd=()=>{cnt.textContent=AST.map(a=>a+": "+L.filter(x=>D[x.id]===a).length).join(" · ")+" · Unmarked: "+L.filter(x=>!D[x.id]).length};
+ const save=async fin=>{
+  if(fin&&L.some(x=>!D[x.id])){msg.textContent="Mark every learner before submitting.";return}
+  if(fin&&!confirm("Submit this register? After this only the head teacher can change it."))return;
+  try{let r=reg;
+   if(!r){const{data,error}=await sb.from("attendance_registers").insert({school_id:S.sid,slot_id:sl.id,form:sl.form,subject:sl.subject,period:sl.period,lesson_date:dt,teacher_id:S.user.id}).select().single();if(error)throw error;r=data}
+   const rows=L.filter(x=>D[x.id]).map(x=>({register_id:r.id,student_id:x.id,status:D[x.id]}));
+   if(rows.length){const{error}=await sb.from("attendance_entries").upsert(rows,{onConflict:"register_id,student_id"});if(error)throw error}
+   if(fin){const{error}=await sb.from("attendance_registers").update({status:"submitted",submitted_at:new Date().toISOString()}).eq("id",r.id);if(error)throw error;S.areg=null}
+   render()}catch(e){msg.textContent="Could not save: "+(e.message||e)}};
+ const rows=L.map((x,i)=>{const v=D[x.id]||"";
+  const c=(edit||fix)?el("select",{onchange:async e=>{const nv=e.target.value;
+    if(edit){if(nv)D[x.id]=nv;else delete D[x.id];upd()}
+    else if(nv&&confirm("Change "+x.name+" from "+(D[x.id]||"—")+" to "+nv+"? This is recorded in the audit trail.")){const{error}=await sb.rpc("correct_entry",{p_register:reg.id,p_student:x.id,p_status:nv});if(error)fail(error);render()}else e.target.value=D[x.id]||""}},
+    [el("option",{value:""},"—")].concat(AST.map(a=>el("option",{value:a,selected:a===v},a)))):el("span",null,v||"—");
+  return el("tr",null,el("td",null,i+1),el("td",{class:"l"},x.name),el("td",null,c))});
+ upd();
+ modShell("ATTENDANCE",el("div",{class:"row noprint"},el("button",{class:"btn",onclick:()=>{S.areg=null;render()}},"‹ Lessons")),
+  el("div",{class:"card"},el("b",null,sl.subject+" · Form "+sl.form+" · Period "+sl.period),el("p",{class:"mu"},dt+" · "+tname(sl.teacher_id)+" · "+(sub?"Submitted and locked":reg?"Draft":"Not started")),
+   sub&&!fix?el("p",{class:"mu"},"This register is locked. Only the head teacher can correct it."):null,
+   fix?el("p",{class:"mu"},"Head teacher: change a learner’s status below. Every change is logged."):null,
+   !sub&&!edit?el("p",{class:"mu"},"Only the assigned teacher can record this lesson."):null,
+   edit?el("div",{class:"row"},el("button",{class:"btn",onclick:()=>{L.forEach(x=>{if(!D[x.id])D[x.id]="Present"});document.querySelectorAll("table select").forEach((e,i)=>{if(L[i])e.value=D[L[i].id]||""});upd()}},"Mark all unmarked Present"),el("button",{class:"btn",onclick:()=>save(false)},"Save draft"),el("button",{class:"btn pri",onclick:()=>save(true)},"Submit register")):null,
+   el("div",{class:"row"},msg,cnt)),
+  el("div",{class:"card scroll"},L.length?el("table",null,el("tr",null,["No.","Learner","Status"].map(h=>el("th",null,h))),rows):el("p",{class:"mu"},"No learners in Form "+sl.form+".")))}
+
 function render(){
  if(S.home&&isAdmin()){homeView();return}
- if(S.dash&&!isAdmin()){S.mod?modView():dashView();return}
+ if(S.dash){S.mod?modView():dashView();return}
  const tabs=[["entry","Enter marks"],["comments","Comments"],["students","Students"]].concat(isHead()?[["results","Class results"],["cards","Report cards"],["exams","Exams"],["parents","Parents"],["send","Send results"],["teachers","Teachers"],["setup","Setup"]]:[]);
  const fs=el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.form;return}S.form=+e.target.value;S.card=0;S.sub=null;try{await loadMarks()}catch(x){fail(x)}loadDraft();render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===S.form},"Form "+n)));
  const V={entry:entryView,comments:commentsView,students:studentsView,results:resultsView,cards:cardView,exams:examsView,parents:parentsView,send:sendView,teachers:teachersView,setup:setupView};
@@ -452,7 +527,7 @@ function render(){
  const multi=isAdmin()&&S.schools.length>1;
  app.replaceChildren(
   el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL+" — Results"),el("p",null,termLine()+" · "+(S.prof.full_name||S.user.email)+" · "+({admin:"Administrator",head:"Head teacher"}[S.prof.role]||"Teacher"))),
-   el("div",null,isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.home=true;render()}},"All schools"):null,!isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.dash=true;S.mod=null;render()}},"Dashboard"):null,el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
+   el("div",null,isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.home=true;render()}},"All schools"):null,el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.dash=true;S.mod=null;render()}},"Dashboard"),el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
   el("div",{class:"row noprint",style:"margin-top:12px"},multi?el("label",null,"School: "):null,multi?ss:null,el("label",null,"Class: "),fs,el("button",{class:"btn",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;reload()}},"Refresh")),
   el("div",{class:"tabs noprint"},tabs.map(t=>el("button",{class:tab===t[0]?"on":"",onclick:()=>{S.tab=t[0];render()}},t[1]))),
   V[tab]())}
