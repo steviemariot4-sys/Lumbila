@@ -186,7 +186,8 @@ async function start(u){S.user=u;
  setSchool(want);
  if(data.role==="pending"){pendingView();return}
  if(data.role==="admin"){S.home=true;render();return}
- S.dash=true;
+ S.dash=true;S.pick=true;
+ try{const d=await sb.rpc("school_directory");S.dir=(d.data&&d.data.length)?d.data:S.schools}catch(e){S.dir=S.schools}
  app.replaceChildren(el("div",{class:"card"},"Loading…"));await reload()}
 
 /* ---------- entry ---------- */
@@ -420,10 +421,10 @@ const MODS=[
  {k:"results",t:"EXAM RESULTS",d:"Enter marks, comments and report cards",b:"Open",live:1,ic:'<path d="M5 20V10M12 20V4M19 20v-7"/>'}
 ];
 function dashBar(){return el("div",null,
- isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{S.home=true;render()}},"All schools"):null,
+ el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(isAdmin())S.home=true;else S.pick=true;render()}},"All schools"),
  el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),
  el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))}
-function dashHeader(sub){return el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL),el("p",null,sub)),dashBar()))}
+function dashHeader(sub){return el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("p",{style:"margin:0 0 4px;font-size:10.5px;letter-spacing:.14em;font-weight:600;opacity:.85"},PLATFORM),el("h1",null,SCHOOL),el("p",null,sub)),dashBar()))}
 function dashView(){
  const role=({head:"Head teacher",admin:"Administrator"}[S.prof.role])||"Teacher",who=S.prof.full_name||S.user.email;
  const tiles=MODS.map(m=>{const t=el("button",{class:"dt"+(m.live?" live":""),onclick:()=>{if(m.k==="results"){S.dash=false;S.mod=null;S.tab="entry"}else S.mod=m.k;render()}},
@@ -516,8 +517,20 @@ async function regView(sid,dt){
    el("div",{class:"row"},msg,cnt)),
   el("div",{class:"card scroll"},L.length?el("table",null,el("tr",null,["No.","Learner","Status"].map(h=>el("th",null,h))),rows):el("p",{class:"mu"},"No learners in Form "+sl.form+".")))}
 
+
+function pickView(){
+ const mine=S.prof.school_id,L=(S.dir&&S.dir.length?S.dir:S.schools);
+ const cards=L.map(sc=>{const own=sc.id===mine,nm=sc.short_name||sc.name;
+  const b=el("button",{class:"sc",style:own?"":"opacity:.5;cursor:default",tabindex:own?0:-1,"aria-disabled":own?"false":"true"},iconEl(ICON),el("h3",null,nm),el("p",{class:"mu"},own?"Your school · tap to open":"Other school"));
+  if(own)b.addEventListener("click",()=>{S.pick=false;S.dash=true;S.mod=null;render()});
+  return b});
+ app.replaceChildren(el("header",{class:"hub"},el("h1",null,PLATFORM),el("p",null,"Welcome, "+(S.prof.full_name||S.user.email)),
+  el("div",{class:"row",style:"justify-content:center;margin:12px 0 0"},el("button",{class:"btn",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))),
+  el("p",{class:"mu",style:"text-align:center;margin:16px 0 10px"},"Tap your school to continue"),
+  el("div",{class:"sg"},cards))}
 function render(){
  if(S.home&&isAdmin()){homeView();return}
+ if(S.pick&&!isAdmin()){pickView();return}
  if(S.dash){S.mod?modView():dashView();return}
  const tabs=[["entry","Enter marks"],["comments","Comments"],["students","Students"]].concat(isHead()?[["results","Class results"],["cards","Report cards"],["exams","Exams"],["parents","Parents"],["send","Send results"],["teachers","Teachers"],["setup","Setup"]]:[]);
  const fs=el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.form;return}S.form=+e.target.value;S.card=0;S.sub=null;try{await loadMarks()}catch(x){fail(x)}loadDraft();render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===S.form},"Form "+n)));
