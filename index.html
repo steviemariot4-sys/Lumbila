@@ -430,7 +430,7 @@ function dashView(){
    el("span",{class:"bd"+(m.rs?" rs":"")},m.b),iconEl('<span></span>'),el("h3",null,m.t),el("p",null,m.k==="results"&&isHead()?"Marks, report cards, exams, teachers and setup":m.d));
   t.querySelector(".ic").innerHTML=DI(m.ic);return t});
  app.replaceChildren(dashHeader(termLine()+" · "+role),
-  el("div",{class:"dw"},el("h2",null,"Welcome, "+who),el("p",{class:"mu"},"Choose a section to continue.")),
+  el("div",{class:"dw"},el("h2",null,"Welcome, "+who),el("p",{class:"mu"},"Choose a section to continue."),el("p",{class:"mu",style:"font-size:11px"},"App version: dashboard + attendance (3 Dec 2026)")),
   el("div",{class:"dg"},tiles))}
 function modView(){
  const m=MODS.find(x=>x.k===S.mod);if(!m){S.mod=null;dashView();return}
