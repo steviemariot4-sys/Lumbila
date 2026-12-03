@@ -68,6 +68,21 @@ header.hub{text-align:center}header.hub h1{font-size:23px}
 .sc:active{transform:scale(.98)}.sc.add{border:1.5px dashed var(--gold)}
 .sc .ic svg{width:38px;height:38px;color:var(--ac)}
 .sc h3{margin:8px 0 4px;font:700 17px/1.2 var(--serif)}.sc p{margin:0 0 4px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.dt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-top:3px solid var(--bd);border-radius:14px;padding:32px 10px 14px;text-align:center;font:inherit;cursor:pointer;min-height:160px;box-shadow:0 1px 2px rgba(16,24,40,.04);transition:border-color .15s,transform .1s}
+.dt:hover{border-top-color:var(--gold)}.dt:active{transform:scale(.98)}
+.dt.live{border-top-color:var(--gold)}
+.dt .ic{width:50px;height:50px;border-radius:50%;background:var(--ac2);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.dt .ic svg{width:26px;height:26px;color:var(--ac)}
+.dt h3{margin:0 0 4px;font:700 14px/1.2 var(--sans);letter-spacing:.07em;color:var(--ac)}
+.dt p{margin:0;font-size:13px;line-height:1.35;color:var(--mu)}
+.dt .bd{position:absolute;top:8px;right:8px;font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:999px;background:var(--ac2);color:var(--mu)}
+.dt.live .bd{background:var(--gold);color:#fff}
+.dt .bd.rs{border:1px solid var(--gold);background:none;color:var(--gold)}
+.dw{margin:16px 2px 12px}.dw h2{margin:0;font:700 22px/1.2 var(--serif)}.dw p{margin:4px 0 0}
+.mod ul{margin:8px 0 0;padding-left:20px}.mod li{margin:6px 0}
+.mod .note{border-left:3px solid var(--gold);background:var(--ac2);padding:9px 12px;border-radius:0 8px 8px 0;margin-top:12px;font-size:13px}
+@media (min-width:760px){.dg{grid-template-columns:repeat(4,1fr)}}
 </style></head>
 <body><div class="wrap" id="app"><div class="card">Loading…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -165,12 +180,13 @@ function setSchool(id){const s=S.schools.find(x=>x.id===id)||S.schools[0];if(!s)
 async function start(u){S.user=u;
  const{data,error}=await sb.from("profiles").select("*").eq("id",u.id).maybeSingle();
  if(error||!data){loginView("Could not load your profile. Try again.");return}
- S.prof=data;
+ S.prof=data;S.dash=false;S.mod=null;
  const sc=await sb.from("schools").select("*").order("created_at");S.schools=sc.data||[];
  let want=data.school_id;if(data.role==="admin"){try{const v=localStorage.getItem("lumbila_sid");if(v&&S.schools.some(x=>x.id===v))want=v}catch(e){}}
  setSchool(want);
  if(data.role==="pending"){pendingView();return}
  if(data.role==="admin"){S.home=true;render();return}
+ S.dash=true;
  app.replaceChildren(el("div",{class:"card"},"Loading…"));await reload()}
 
 /* ---------- entry ---------- */
@@ -381,8 +397,53 @@ function homeView(){
   el("p",{class:"mu",style:"text-align:center;margin:16px 0 10px"},"Choose a school to open"),
   el("div",{class:"sg"},cards,add),form);
  S.schools.forEach(async sc=>{try{const r=await sb.from("students").select("id",{count:"exact",head:true}).eq("school_id",sc.id);if(!r.error&&cnt[sc.id])cnt[sc.id].textContent=r.count+" students"}catch(e){}})}
+
+/* ---------- teacher dashboard ---------- */
+const DI=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const MODS=[
+ {k:"attendance",t:"ATTENDANCE",d:"Record attendance during assigned lessons",b:"Coming soon",ic:'<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 14l2 2 4-4"/>',
+  pts:["Open one of your scheduled lessons and see the class list","Mark each learner Present, Absent, Late or Excused","Submit the register. It then locks, and only the head teacher can reopen and correct it","View lesson, subject, class and learner attendance summaries"]},
+ {k:"fees",t:"SCHOOL FEES",d:"View permitted learner fee information",b:"Restricted",rs:1,ic:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/>',
+  pts:["Shows fee-payment status and balances only where the school has granted you permission","Payments are recorded by authorised finance staff only"],
+  note:"Financial records are never visible to all teachers."},
+ {k:"timetable",t:"MY TIMETABLE",d:"See assigned classes, subjects and periods",b:"Coming soon",ic:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  pts:["Your personal timetable by day and period","Each entry shows subject, class and venue","The timetable is managed by the head teacher"]},
+ {k:"lessonplans",t:"LESSON PLANS",d:"Prepare, save and submit lesson plans",b:"Coming soon",ic:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  pts:["Topic, objectives, activities, methods, resources, assessment and reflection","Save and edit drafts","Submit for review if your school uses approval"]},
+ {k:"schemes",t:"SCHEMES OF WORK",d:"Prepare termly schemes and track coverage",b:"Coming soon",ic:'<path d="M4 5v14h16"/><path d="M4 17l5-6 4 3 7-9"/>',
+  pts:["Plan by subject, class and term","Topics, outcomes, periods and time allocation","Track completed, ongoing and outstanding topics"]},
+ {k:"notes",t:"TEACHING NOTES",d:"Create and organise subject notes",b:"Coming soon",ic:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/><path d="M9 8h6"/>',
+  pts:["Organise notes by subject, class and topic","Reuse and update notes in later terms","Sharing follows school permissions"]},
+ {k:"support",t:"LEARNER SUPPORT",d:"View permitted special-needs support information",b:"Restricted",rs:1,ic:'<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>',
+  pts:["Confidential support records for learners who need extra help","You see only what is necessary for learners in your assigned classes"],
+  note:"Access is restricted. Information is kept respectful and shared only as needed."},
+ {k:"results",t:"EXAM RESULTS",d:"Enter marks, comments and report cards",b:"Open",live:1,ic:'<path d="M5 20V10M12 20V4M19 20v-7"/>'}
+];
+function dashBar(){return el("div",null,
+ isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{S.home=true;render()}},"All schools"):null,
+ el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),
+ el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out"))}
+function dashHeader(sub){return el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL),el("p",null,sub)),dashBar()))}
+function dashView(){
+ const role=({head:"Head teacher"}[S.prof.role])||"Teacher",who=S.prof.full_name||S.user.email;
+ const tiles=MODS.map(m=>{const t=el("button",{class:"dt"+(m.live?" live":""),onclick:()=>{if(m.k==="results"){S.dash=false;S.mod=null;S.tab="entry"}else S.mod=m.k;render()}},
+   el("span",{class:"bd"+(m.rs?" rs":"")},m.b),iconEl('<span></span>'),el("h3",null,m.t),el("p",null,m.d));
+  t.querySelector(".ic").innerHTML=DI(m.ic);return t});
+ app.replaceChildren(dashHeader(termLine()+" · "+role),
+  el("div",{class:"dw"},el("h2",null,"Welcome, "+who),el("p",{class:"mu"},"Choose a section to continue.")),
+  el("div",{class:"dg"},tiles))}
+function modView(){
+ const m=MODS.find(x=>x.k===S.mod);if(!m){S.mod=null;dashView();return}
+ const ic=el("div",{class:"ic",style:"width:50px;height:50px;border-radius:50%;background:var(--ac2);display:flex;align-items:center;justify-content:center;margin-bottom:8px"});ic.innerHTML=DI(m.ic);ic.firstChild.style.cssText="width:26px;height:26px;color:var(--ac)";
+ app.replaceChildren(dashHeader(termLine()+" · "+m.t),
+  el("div",{class:"row noprint",style:"margin-top:12px"},el("button",{class:"btn",onclick:()=>{S.mod=null;render()}},"‹ Dashboard")),
+  el("div",{class:"card mod"},ic,el("b",null,m.t.charAt(0)+m.t.slice(1).toLowerCase()),el("p",{class:"mu"},m.d),
+   el("p",null,el("b",{style:"font:600 14px var(--sans)"},"This section is not available yet. It will let you:")),
+   el("ul",null,m.pts.map(x=>el("li",null,x))),m.note?el("div",{class:"note"},m.note):null,
+   el("p",{class:"mu",style:"margin-top:14px"},"Your exam-results work is unchanged. Open it from the Exam Results tile.")))}
 function render(){
  if(S.home&&isAdmin()){homeView();return}
+ if(S.dash&&!isAdmin()){S.mod?modView():dashView();return}
  const tabs=[["entry","Enter marks"],["comments","Comments"],["students","Students"]].concat(isHead()?[["results","Class results"],["cards","Report cards"],["exams","Exams"],["parents","Parents"],["send","Send results"],["teachers","Teachers"],["setup","Setup"]]:[]);
  const fs=el("select",{onchange:async e=>{if(S.dirty&&!confirm("Discard unsaved marks?")){e.target.value=S.form;return}S.form=+e.target.value;S.card=0;S.sub=null;try{await loadMarks()}catch(x){fail(x)}loadDraft();render()}},[1,2,3,4].map(n=>el("option",{value:n,selected:n===S.form},"Form "+n)));
  const V={entry:entryView,comments:commentsView,students:studentsView,results:resultsView,cards:cardView,exams:examsView,parents:parentsView,send:sendView,teachers:teachersView,setup:setupView};
@@ -391,7 +452,7 @@ function render(){
  const multi=isAdmin()&&S.schools.length>1;
  app.replaceChildren(
   el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("h1",null,SCHOOL+" — Results"),el("p",null,termLine()+" · "+(S.prof.full_name||S.user.email)+" · "+({admin:"Administrator",head:"Head teacher"}[S.prof.role]||"Teacher"))),
-   el("div",null,isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.home=true;render()}},"All schools"):null,el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
+   el("div",null,isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.home=true;render()}},"All schools"):null,!isAdmin()?el("button",{class:"btn",style:"margin:2px",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;S.dash=true;S.mod=null;render()}},"Dashboard"):null,el("button",{class:"btn",style:"margin:2px",onclick:async()=>{const p=prompt("New password (6 or more characters)");if(!p)return;if(p.length<6){alert("Use 6 or more characters.");return}const{error}=await sb.auth.updateUser({password:p});alert(error?error.message:"Password changed.")}},"Change password"),el("button",{class:"btn",style:"margin:2px",onclick:()=>sb.auth.signOut().then(()=>loginView())},"Sign out")))),
   el("div",{class:"row noprint",style:"margin-top:12px"},multi?el("label",null,"School: "):null,multi?ss:null,el("label",null,"Class: "),fs,el("button",{class:"btn",onclick:()=>{if(S.dirty&&!confirm("Discard unsaved marks?"))return;reload()}},"Refresh")),
   el("div",{class:"tabs noprint"},tabs.map(t=>el("button",{class:tab===t[0]?"on":"",onclick:()=>{S.tab=t[0];render()}},t[1]))),
   V[tab]())}
