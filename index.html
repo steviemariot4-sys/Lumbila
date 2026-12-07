@@ -437,7 +437,7 @@ function modView(){
  const m=MODS.find(x=>x.k===S.mod);if(!m){S.mod=null;dashView();return}
  if(m.k==="timetable"){timetableView().catch(e=>modShell("TIMETABLE",sqlMsg(e)));return}
  if(m.k==="attendance"){attendanceView().catch(e=>modShell("ATTENDANCE",sqlMsg(e)));return}
- const ic=el("div",{class:"ic",style:"width:50px;height:50px;border-radius:50%;background:var(--ac2);display:flex;align-items:center;justify-content:center;margin-bottom:8px"});ic.innerHTML=DI(m.ic);ic.firstChild.style.cssText="width:26px;height:26px;color:var(--ac)";
+if(m.k==="timetable-settings"){timetableSettingsView().catch(e=>modShell("TIMETABLE SETTINGS",sqlMsg(e)));return} const ic=el("div",{class:"ic",style:"width:50px;height:50px;border-radius:50%;background:var(--ac2);display:flex;align-items:center;justify-content:center;margin-bottom:8px"});ic.innerHTML=DI(m.ic);ic.firstChild.style.cssText="width:26px;height:26px;color:var(--ac)";
  app.replaceChildren(dashHeader(termLine()+" · "+m.t),
   el("div",{class:"row noprint",style:"margin-top:12px"},el("button",{class:"btn",onclick:()=>{S.mod=null;render()}},"‹ Dashboard")),
   el("div",{class:"card mod"},ic,el("b",null,m.t.charAt(0)+m.t.slice(1).toLowerCase()),el("p",{class:"mu"},m.d),
