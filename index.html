@@ -427,7 +427,8 @@ function dashBar(){return el("div",null,
 function dashHeader(sub){return el("header",{class:"noprint"},el("div",{class:"top"},el("div",null,el("p",{style:"margin:0 0 4px;font-size:10.5px;letter-spacing:.14em;font-weight:600;opacity:.85"},PLATFORM),el("h1",null,SCHOOL),el("p",null,sub)),dashBar()))}
 function dashView(){
  const role=({head:"Head teacher",admin:"Administrator"}[S.prof.role])||"Teacher",who=S.prof.full_name||S.user.email;
- const tiles=MODS.map(m=>{const t=el("button",{class:"dt"+(m.live?" live":""),onclick:()=>{if(m.k==="results"){S.dash=false;S.mod=null;S.tab="entry"}else S.mod=m.k;render()}},
+ const tiles=MODS.filter(m=>!m.headOnly||isHead()).map(m=>{
+const t=el("button",{class:"dt"+(m.live?" live":""),onclick:()=>{if(m.k==="results"){S.dash=false;S.mod=null;S.tab="entry"}else S.mod=m.k;render()}},
    el("span",{class:"bd"+(m.rs?" rs":"")},m.b),iconEl('<span></span>'),el("h3",null,m.t),el("p",null,m.k==="results"&&isHead()?"Marks, report cards, exams, teachers and setup":m.d));
   t.querySelector(".ic").innerHTML=DI(m.ic);return t});
  app.replaceChildren(dashHeader(termLine()+" · "+role),
