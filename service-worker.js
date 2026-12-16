@@ -1,13 +1,15 @@
 
-const CACHE_NAME = "lumbila-app-shell-v1";
+const CACHE_NAME = "lumbila-app-shell-v2";
 
 const APP_FILES = [
   "./",
   "./index.html",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
   "./timetable-settings.js"
 ];
 
-// Install: cache the basic application files.
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -18,13 +20,15 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// Activate: remove older versions of this app shell cache.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name.startsWith("lumbila-app-shell-") && name !== CACHE_NAME)
+          .filter((name) =>
+            name.startsWith("lumbila-app-shell-") &&
+            name !== CACHE_NAME
+          )
           .map((name) => caches.delete(name))
       );
     })
@@ -33,8 +37,6 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch: serve cached application files when available.
-// Never cache Supabase or other external requests.
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
